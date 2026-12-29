@@ -2,7 +2,7 @@
 
 Experimental notes, runnable benchmarks, raw JSON results, independent code audits, and adversarial falsification logs from cross-field research (`/combine` & `discovery-gate`).
 
-Every entry includes runnable code, raw saved measurements, explicit baselines, and honest verdicts (`worked`, `partial`, or `failed` with exact break points). See [REPRODUCE.md](REPRODUCE.md) for exact build/run commands and [skills/combine/SKILL.md](skills/combine/SKILL.md) for the synthesis protocol.
+Every entry includes runnable code, raw saved measurements, explicit baselines, and honest verdicts (`worked`, `partial`, or `failed` with exact break points). See [OBSTRUCTIONS.md](OBSTRUCTIONS.md) (active break-point campaigns), [LAWS.md](LAWS.md) (compressed verified primitives), [REPRODUCE.md](REPRODUCE.md) (build/run commands), and [skills/combine/SKILL.md](skills/combine/SKILL.md) (synthesis protocol).
 
 ---
 
