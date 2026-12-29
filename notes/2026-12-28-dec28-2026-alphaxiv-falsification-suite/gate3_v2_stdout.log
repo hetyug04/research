@@ -1,0 +1,38 @@
+=== GATE 3 PROBE: bregman-ema-clustering-boundary (KL-only) ===
+Hardware: Local CPU (20 threads, PyTorch 2.11.0+cpu, IEEE fp32 ONLY; no TF32/fp16/autocast)
+Deviation note: Spec named Colab L4 CUDA fp32; running full N=100000, d=128, K=64, eps=1e-06 on CPU fp32 (not N=50k fallback).
+Schedule: B=4096, epochs=3 (M=72 updates), F_revive=5, tau_R=0.3, unrefit alpha0=1.0
+
+--- [STAGE 0] Boundary-batch fp32 check & synchronized pilot (seed=999) ---
+  Boundary-batch check: passed=True nonfinite=0 err_fp32=5.817e-05 err_fp64=5.852e-05 argmin32=1.0000 argmin64=1.0000 D_KL=[1.4406, 13.0807]
+  Pilot data meta: L1(emp,true_mu)=0.0496 vs L1(emp,unif)=1.6791 | near_eps=0.8845 med_row_max=0.4003 counts=[219,9409] min_pair_KL=3.3990
+  Pilot seed=999: Lloyd D=0.84534 (dead=0, 0.47s) | EMA(a=1.0) D=0.85308 (dead=0, rev=3, zret=0, 0.33s) | dR=+0.00916 | total=1.53s | peak_RSS=511.4 MB
+  Projected full probe runtime: ~1.06 min (budget <= 30 min)
+
+--- [STAGE 1a] Positive Control: Gaussian Euclidean e-means vs Lloyd (5 seeds) ---
+  [PC s=100] Lloyd D=165.3117 (dead=0) | EMA D=128.2368 (dead=0, rev=21, zret=0) | dR=-0.22427 nf=0 (0.82s)
+  [PC s=101] Lloyd D=161.8876 (dead=0) | EMA D=127.9154 (dead=0, rev=14, zret=0) | dR=-0.20985 nf=0 (0.82s)
+  [PC s=102] Lloyd D=150.9626 (dead=0) | EMA D=128.3507 (dead=0, rev=18, zret=0) | dR=-0.14978 nf=0 (0.78s)
+  [PC s=103] Lloyd D=163.6149 (dead=0) | EMA D=127.9154 (dead=0, rev=26, zret=0) | dR=-0.21819 nf=0 (0.81s)
+  [PC s=104] Lloyd D=163.5903 (dead=0) | EMA D=127.8939 (dead=0, rev=28, zret=0) | dR=-0.21821 nf=0 (0.82s)
+  => Pos-Ctrl 5-seed mean dR = -0.20406 (gate <= 0.0) | nf=0 | PASS=True
+
+--- [STAGE 1b] Competence Check: Well-Separated KL (3 seeds, Bregman k-means++ init, Lloyd & EMA >= 80%) ---
+  [COMP s=200] Lloyd acc=84.07% (D=0.3256, dead=0) | EMA acc=100.00% (D=0.2171, dead=0, rev=7) | dR=-0.33342 nf=0 PASS=True
+  [COMP s=201] Lloyd acc=88.65% (D=0.2942, dead=0) | EMA acc=100.00% (D=0.2172, dead=0, rev=5) | dR=-0.26191 nf=0 PASS=True
+  [COMP s=202] Lloyd acc=82.62% (D=0.3471, dead=1) | EMA acc=100.00% (D=0.2171, dead=0, rev=7) | dR=-0.37440 nf=0 PASS=True
+  => FROZEN INSTRUMENT GATE: PASS-INSTRUMENT=True
+
+--- [STAGE 2] Sparse Dirichlet KL: Un-refitted e-means (alpha0=1.0) vs Lloyd (10 seeds) ---
+  [KL-UNREFIT s=1000] Lloyd D=0.80001 (dead=0) | EMA D=0.79588 (dead=0, rev=3, zret=0, drift=0.0166) | dR=-0.00516 nf=0
+  [KL-UNREFIT s=1001] Lloyd D=0.74441 (dead=0) | EMA D=0.73186 (dead=0, rev=3, zret=0, drift=0.0151) | dR=-0.01686 nf=0
+  [KL-UNREFIT s=1002] Lloyd D=0.83211 (dead=0) | EMA D=0.82469 (dead=0, rev=4, zret=0, drift=0.0161) | dR=-0.00892 nf=0
+  [KL-UNREFIT s=1003] Lloyd D=0.78798 (dead=0) | EMA D=0.78279 (dead=0, rev=1, zret=0, drift=0.0151) | dR=-0.00659 nf=0
+  [KL-UNREFIT s=1004] Lloyd D=0.80733 (dead=0) | EMA D=0.78961 (dead=0, rev=4, zret=0, drift=0.0160) | dR=-0.02194 nf=0
+  [KL-UNREFIT s=1005] Lloyd D=0.75919 (dead=0) | EMA D=0.75934 (dead=0, rev=7, zret=0, drift=0.0182) | dR=+0.00019 nf=0
+  [KL-UNREFIT s=1006] Lloyd D=0.82643 (dead=0) | EMA D=0.80911 (dead=0, rev=3, zret=0, drift=0.0146) | dR=-0.02096 nf=0
+  [KL-UNREFIT s=1007] Lloyd D=0.82957 (dead=0) | EMA D=0.82478 (dead=0, rev=1, zret=0, drift=0.0169) | dR=-0.00578 nf=0
+  [KL-UNREFIT s=1008] Lloyd D=0.67795 (dead=0) | EMA D=0.69024 (dead=0, rev=3, zret=0, drift=0.0147) | dR=+0.01812 nf=0
+  [KL-UNREFIT s=1009] Lloyd D=0.82214 (dead=0) | EMA D=0.81628 (dead=0, rev=2, zret=0, drift=0.0161) | dR=-0.00713 nf=0
+  => Un-refitted KL dR: mean=-0.00750 (sd=0.01157, med=-0.00686, range=[-0.02194, +0.01812]) | 95% boot CI=[-0.01384, -0.00006] | nf=0
+VERDICT_PRELIMINARY: KC-2 KILL (transfers) | upper 95% CI -0.00006 < +0.15 | elapsed=27.57s | peak_RSS=805.0 MB

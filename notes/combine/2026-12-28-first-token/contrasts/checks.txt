@@ -1,0 +1,5 @@
+Shortcut agreement on original universal statements: 448/448.
+Verified companion statements that break these shortcuts: 48. Not evaluated by the model.
+Original model rows favoring True over False: 895/896
+FTTF: prefers True both before and after skipping the bad integer: 48/48
+TFFT: prefers True both before and after skipping the bad integer: 48/48

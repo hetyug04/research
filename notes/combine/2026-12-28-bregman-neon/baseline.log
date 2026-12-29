@@ -1,0 +1,234 @@
+data.npz keys: ['train', 'val', 'test']
+Train shape=(11920, 2000) (raw dtype=float32), Val shape=(1500, 2000) (raw dtype=float32)
+Row sums train=[1.000000, 1.000000], val=[1.000000, 1.000000], is_simplex=True
+Train entry min=5.000e-05, max=0.8308, row_min q[0,50,100]=[4.999999873689376e-05, 4.999999873689376e-05, 4.999999873689376e-05]
+Active words/doc (>row_min): train q[0,25,50,75,100]=[2, 16, 26, 43, 778], val q[0,25,50,75,100]=[7, 16, 26, 42, 765]
+k=1 global mean baseline: Train KL=3.21718, Val KL=3.22430
+
+====================================================================
+BUDGET T=3 (k=256): B=512, alpha0=0.3095, bpe=23, M=69, eff_epochs=2.964, dropped/epoch=144 (1.2%)
+====================================================================
+[Baseline Bregman e-means] TrainKL=2.30924+/-0.00327 | ValKL=2.82628+/-0.00142 | Gap=0.51703 | EMA_ValKL=2.80707 | FullRefit_ValKL=2.82394 | Revs=528.0 (last_pass=15.3)
+  Epoch trajectory (EMA C): ep1: tr=2.6590/va=2.9644 | ep2: tr=2.4728/va=2.8531 | ep3: tr=2.3267/va=2.8071
+[Paper Reference: Sculley mini-batch (same nominal T)]
+  Sculley B= 128 rev=False: TrainKL=2.83541 | ValKL=2.96134+/-0.03162
+  Sculley B= 128 rev=True : TrainKL=2.35203 | ValKL=2.81424+/-0.00471
+  Sculley B= 512 rev=False: TrainKL=2.79796 | ValKL=2.94509+/-0.01606
+  Sculley B= 512 rev=True : TrainKL=2.31394 | ValKL=2.80755+/-0.00192
+  Sculley B=2048 rev=False: TrainKL=2.70165 | ValKL=2.91647+/-0.01162
+  Sculley B=2048 rev=True : TrainKL=2.44333 | ValKL=2.79938+/-0.00823
+  Lloyd@ 3 (same-budget ): TrainKL=2.50803 | ValKL=2.88591+/-0.01427
+  Lloyd@25 (ceiling-diag): TrainKL=2.47398 | ValKL=2.85549+/-0.00668
+[Simple Fix A: Post-hoc Dirichlet/EB shrinkage on baseline e-means C_final -> mu_train]
+  m=  0.0: TrainKL=2.30924 | ValKL=2.82628+/-0.00142
+  m=  1.0: TrainKL=2.31231 | ValKL=2.81433+/-0.00204
+  m=  2.0: TrainKL=2.31759 | ValKL=2.80496+/-0.00231
+  m=  5.0: TrainKL=2.33575 | ValKL=2.78368+/-0.00288
+  m= 10.0: TrainKL=2.36544 | ValKL=2.76398+/-0.00243
+  m= 15.0: TrainKL=2.39236 | ValKL=2.75560+/-0.00195
+  m= 20.0: TrainKL=2.41665 | ValKL=2.75325+/-0.00157
+  m= 30.0: TrainKL=2.45884 | ValKL=2.75655+/-0.00098
+  m= 50.0: TrainKL=2.52520 | ValKL=2.77247+/-0.00045
+  m= 80.0: TrainKL=2.59763 | ValKL=2.79823+/-0.00038
+  m=120.0: TrainKL=2.66625 | ValKL=2.82829+/-0.00061
+[Simple Fix B: Post-hoc uniform convex mix (1-lam)*C_final + lam*mu_train]
+  lam=0.00: TrainKL=2.30924 | ValKL=2.82628+/-0.00142
+  lam=0.05: TrainKL=2.31304 | ValKL=2.80318+/-0.00190
+  lam=0.10: TrainKL=2.32210 | ValKL=2.78797+/-0.00198
+  lam=0.15: TrainKL=2.33457 | ValKL=2.77745+/-0.00202
+  lam=0.20: TrainKL=2.34974 | ValKL=2.77043+/-0.00204
+  lam=0.30: TrainKL=2.38723 | ValKL=2.76484+/-0.00214
+  lam=0.40: TrainKL=2.43372 | ValKL=2.76861+/-0.00195
+  lam=0.50: TrainKL=2.48985 | ValKL=2.78145+/-0.00196
+  lam=0.60: TrainKL=2.55744 | ValKL=2.80425+/-0.00224
+  (Check post-hoc mix toward uniform 1/d: lam=0.05:2.80422, lam=0.1:2.79201, lam=0.2:2.78584, lam=0.3:2.79627)
+[Simple Fix C: In-loop EB shrinkage during e-means + post-hoc EB finalization]
+  m_in= 5.0, m_post= 0.0: TrainKL=2.30144 | ValKL=2.81860+/-0.00306 | Revs=43.7
+  m_in= 5.0, m_post= 5.0: TrainKL=2.33226 | ValKL=2.77443+/-0.00219 | Revs=43.7
+  m_in= 5.0, m_post=15.0: TrainKL=2.39420 | ValKL=2.74507+/-0.00191 | Revs=43.7
+  m_in= 5.0, m_post=30.0: TrainKL=2.46070 | ValKL=2.74487+/-0.00237 | Revs=43.7
+  m_in=15.0, m_post= 0.0: TrainKL=2.22707 | ValKL=2.82653+/-0.00456 | Revs=0.0
+  m_in=15.0, m_post=15.0: TrainKL=2.31099 | ValKL=2.73741+/-0.00192 | Revs=0.0
+  m_in=15.0, m_post=15.0: TrainKL=2.31099 | ValKL=2.73741+/-0.00192 | Revs=0.0
+  m_in=15.0, m_post=30.0: TrainKL=2.38397 | ValKL=2.73082+/-0.00210 | Revs=0.0
+  m_in=30.0, m_post= 0.0: TrainKL=2.21239 | ValKL=2.81838+/-0.00100 | Revs=8.0
+  m_in=30.0, m_post=30.0: TrainKL=2.36138 | ValKL=2.71955+/-0.00232 | Revs=8.0
+  m_in=30.0, m_post=15.0: TrainKL=2.29048 | ValKL=2.72642+/-0.00230 | Revs=8.0
+  m_in=30.0, m_post=30.0: TrainKL=2.36138 | ValKL=2.71955+/-0.00232 | Revs=8.0
+  m_in=60.0, m_post= 0.0: TrainKL=2.23002 | ValKL=2.81549+/-0.00289 | Revs=114.0
+  m_in=60.0, m_post=60.0: TrainKL=2.46557 | ValKL=2.74115+/-0.00385 | Revs=114.0
+  m_in=60.0, m_post=15.0: TrainKL=2.30497 | ValKL=2.72876+/-0.00398 | Revs=114.0
+  m_in=60.0, m_post=30.0: TrainKL=2.37052 | ValKL=2.72323+/-0.00389 | Revs=114.0
+[Reference + Post-hoc EB] BestSculley(B=2048,rev=True)+EB(m=30.0): ValKL=2.77868 | Lloyd@25+EB(m=15.0): ValKL=2.79302
+[Paper's smaller-k check] k=32: raw=2.8600/EB15=2.8503 | k=64: raw=2.8506/EB15=2.8268 | k=128: raw=2.8332/EB15=2.7893
+
+--- Residual Diagnostic: Baseline Bregman e-means (T=3, seed=0) ---
+Train clusters: active=256/256, k_eff=132.5, size q[0,10,25,50,75,90,100]=[4, 8, 11, 19, 48, 118, 442]
+Val clusters:   active=147/256, k_eff=60.8, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10     62    515      8   1.4240   2.6726   1.2486    0.5%
+       11-25     87   1438     59   1.7700   2.5278   0.7578    3.5%
+       26-50     46   1662    107   2.1982   2.8165   0.6184    7.1%
+      51-100     32   2248    213   2.3723   2.8781   0.5058   14.5%
+     101-250     22   3637    631   2.4886   2.8403   0.3518   42.3%
+        >250      7   2420    482   2.5890   2.8279   0.2389   32.1%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.8268 | Present-in-doc & Unseen-in-cluster(df=0)=0.2372 (  8.4%) | df=1..2=0.3642 ( 12.9%) | df>=3=1.5350 ( 54.3%) | Absent-in-doc=0.6904 ( 24.4%)
+By vocab freq rank: top200=0.8730 (30.9%), mid200-800=1.0168 (36.0%), tail800-2000=0.9370 (33.1%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.3406 | Q2(nnz 16-26): 3.0676 | Q3(nnz 26-42): 2.7508 | Q4(nnz 42-765): 2.1814
+Centroid geometry: NN-KL q[10,50,90]=[0.6059, 1.3926, 2.2623], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.7079, 1.543, 2.3653]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.20 -> ValKL=2.7878 | oracle_per_cluster_lam -> ValKL=2.7831 (spread q[10,50,90]=[0.1, 0.2, 0.4])
+
+[Post-hoc EB assignment shift (T=3, seed=0, m=20.0)]: reassigned_val_frac=0.361, ValKL(fixed base assign + shrunk C)=2.79550 vs ValKL(reassigned with shrunk C)=2.75293
+
+--- Residual Diagnostic: Simple Fix Post-hoc EB m=20.0 (T=3, seed=0) ---
+Train clusters: active=256/256, k_eff=146.3, size q[0,10,25,50,75,90,100]=[6, 10, 14, 22, 48, 117, 362]
+Val clusters:   active=241/256, k_eff=143.4, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10     35    314     81   2.2268   2.9912   0.7644    5.9%
+       11-25    108   1801    275   2.2238   2.9275   0.7037   19.5%
+       26-50     51   1851    241   2.3363   2.8366   0.5003   16.6%
+      51-100     33   2319    242   2.4193   2.6748   0.2556   15.7%
+     101-250     23   3738    415   2.4959   2.6359   0.1400   26.5%
+        >250      6   1897    246   2.5831   2.6715   0.0884   15.9%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.7529 | Present-in-doc & Unseen-in-cluster(df=0)=0.5389 ( 19.6%) | df=1..2=0.4611 ( 16.8%) | df>=3=1.0886 ( 39.5%) | Absent-in-doc=0.6644 ( 24.1%)
+By vocab freq rank: top200=0.8601 (31.2%), mid200-800=0.9934 (36.1%), tail800-2000=0.8994 (32.7%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.2593 | Q2(nnz 16-26): 2.9773 | Q3(nnz 26-42): 2.6782 | Q4(nnz 42-765): 2.1297
+Centroid geometry: NN-KL q[10,50,90]=[0.3353, 0.452, 0.5672], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.2892, 0.4395, 0.6053]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7811 | oracle_per_cluster_lam -> ValKL=2.7468 (spread q[10,50,90]=[0.2, 0.5, 0.65])
+
+--- Residual Diagnostic: Simple Fix In-loop EB (m_in=30.0, m_post=30.0, T=3, seed=0) ---
+Train clusters: active=256/256, k_eff=164.1, size q[0,10,25,50,75,90,100]=[10, 16, 20, 26, 44, 110, 559]
+Val clusters:   active=233/256, k_eff=141.2, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10      2     20      0   1.9186      nan      nan    0.0%
+       11-25    120   2293    255   2.3756   2.9932   0.6176   18.7%
+       26-50     80   2738    345   2.3471   2.8597   0.5126   24.2%
+      51-100     22   1483    199   2.3269   2.7398   0.4130   13.4%
+     101-250     28   3945    515   2.3543   2.5699   0.2155   32.5%
+        >250      4   1441    186   2.3976   2.4613   0.0638   11.2%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.7176 | Present-in-doc & Unseen-in-cluster(df=0)=0.5063 ( 18.6%) | df=1..2=0.5083 ( 18.7%) | df>=3=1.0440 ( 38.4%) | Absent-in-doc=0.6589 ( 24.2%)
+By vocab freq rank: top200=0.8572 (31.5%), mid200-800=0.9798 (36.1%), tail800-2000=0.8806 (32.4%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.2324 | Q2(nnz 16-26): 2.9347 | Q3(nnz 26-42): 2.6393 | Q4(nnz 42-765): 2.0975
+Centroid geometry: NN-KL q[10,50,90]=[0.3085, 0.4008, 0.527], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.2241, 0.3357, 0.5433]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.30 -> ValKL=2.7402 | oracle_per_cluster_lam -> ValKL=2.7127 (spread q[10,50,90]=[0.2, 0.5, 0.65])
+
+====================================================================
+BUDGET T=5 (k=256): B=1024, alpha0=0.5627, bpe=11, M=55, eff_epochs=4.725, dropped/epoch=656 (5.5%)
+====================================================================
+[Baseline Bregman e-means] TrainKL=2.33127+/-0.00307 | ValKL=2.83534+/-0.00156 | Gap=0.50407 | EMA_ValKL=2.81894 | FullRefit_ValKL=2.82898 | Revs=573.3 (last_pass=11.3)
+  Epoch trajectory (EMA C): ep1: tr=2.7378/va=3.0022 | ep2: tr=2.6267/va=2.9273 | ep3: tr=2.4819/va=2.8722 | ep4: tr=2.3666/va=2.8277 | ep5: tr=2.3325/va=2.8189
+[Paper Reference: Sculley mini-batch (same nominal T)]
+  Sculley B= 256 rev=False: TrainKL=2.83349 | ValKL=2.96553+/-0.01216
+  Sculley B= 256 rev=True : TrainKL=2.30158 | ValKL=2.82088+/-0.00262
+  Sculley B=1024 rev=False: TrainKL=2.74615 | ValKL=2.92041+/-0.00469
+  Sculley B=1024 rev=True : TrainKL=2.33736 | ValKL=2.80128+/-0.00986
+  Sculley B=4096 rev=False: TrainKL=2.63573 | ValKL=2.90035+/-0.01192
+  Sculley B=4096 rev=True : TrainKL=2.50233 | ValKL=2.81717+/-0.01278
+  Lloyd@ 5 (same-budget ): TrainKL=2.49002 | ValKL=2.86994+/-0.01020
+  Lloyd@25 (ceiling-diag): TrainKL=2.47398 | ValKL=2.85549+/-0.00668
+[Simple Fix A: Post-hoc Dirichlet/EB shrinkage on baseline e-means C_final -> mu_train]
+  m=  0.0: TrainKL=2.33127 | ValKL=2.83534+/-0.00156
+  m=  1.0: TrainKL=2.33394 | ValKL=2.82148+/-0.00028
+  m=  2.0: TrainKL=2.33899 | ValKL=2.81144+/-0.00090
+  m=  5.0: TrainKL=2.35676 | ValKL=2.78883+/-0.00205
+  m= 10.0: TrainKL=2.38585 | ValKL=2.76836+/-0.00320
+  m= 15.0: TrainKL=2.41228 | ValKL=2.76042+/-0.00368
+  m= 20.0: TrainKL=2.43611 | ValKL=2.75861+/-0.00377
+  m= 30.0: TrainKL=2.47742 | ValKL=2.76277+/-0.00369
+  m= 50.0: TrainKL=2.54229 | ValKL=2.77989+/-0.00326
+  m= 80.0: TrainKL=2.61296 | ValKL=2.80674+/-0.00275
+  m=120.0: TrainKL=2.67991 | ValKL=2.83737+/-0.00222
+[Simple Fix B: Post-hoc uniform convex mix (1-lam)*C_final + lam*mu_train]
+  lam=0.00: TrainKL=2.33127 | ValKL=2.83534+/-0.00156
+  lam=0.05: TrainKL=2.33391 | ValKL=2.81194+/-0.00239
+  lam=0.10: TrainKL=2.34190 | ValKL=2.79632+/-0.00272
+  lam=0.15: TrainKL=2.35337 | ValKL=2.78541+/-0.00308
+  lam=0.20: TrainKL=2.36762 | ValKL=2.77802+/-0.00332
+  lam=0.30: TrainKL=2.40324 | ValKL=2.77138+/-0.00390
+  lam=0.40: TrainKL=2.44789 | ValKL=2.77433+/-0.00441
+  lam=0.50: TrainKL=2.50207 | ValKL=2.78644+/-0.00484
+  lam=0.60: TrainKL=2.56752 | ValKL=2.80831+/-0.00453
+  (Check post-hoc mix toward uniform 1/d: lam=0.05:2.81308, lam=0.1:2.80066, lam=0.2:2.79400, lam=0.3:2.80399)
+[Simple Fix C: In-loop EB shrinkage during e-means + post-hoc EB finalization]
+  m_in= 5.0, m_post= 0.0: TrainKL=2.31628 | ValKL=2.82156+/-0.00677 | Revs=35.7
+  m_in= 5.0, m_post= 5.0: TrainKL=2.34529 | ValKL=2.77623+/-0.00423 | Revs=35.7
+  m_in= 5.0, m_post=15.0: TrainKL=2.40654 | ValKL=2.74608+/-0.00257 | Revs=35.7
+  m_in= 5.0, m_post=30.0: TrainKL=2.47250 | ValKL=2.74605+/-0.00222 | Revs=35.7
+  m_in=15.0, m_post= 0.0: TrainKL=2.23890 | ValKL=2.82884+/-0.00235 | Revs=0.7
+  m_in=15.0, m_post=15.0: TrainKL=2.31881 | ValKL=2.73904+/-0.00092 | Revs=0.7
+  m_in=15.0, m_post=15.0: TrainKL=2.31881 | ValKL=2.73904+/-0.00092 | Revs=0.7
+  m_in=15.0, m_post=30.0: TrainKL=2.39092 | ValKL=2.73252+/-0.00088 | Revs=0.7
+  m_in=30.0, m_post= 0.0: TrainKL=2.22869 | ValKL=2.82340+/-0.00358 | Revs=0.3
+  m_in=30.0, m_post=30.0: TrainKL=2.37312 | ValKL=2.72411+/-0.00199 | Revs=0.3
+  m_in=30.0, m_post=15.0: TrainKL=2.30377 | ValKL=2.73117+/-0.00240 | Revs=0.3
+  m_in=30.0, m_post=30.0: TrainKL=2.37312 | ValKL=2.72411+/-0.00199 | Revs=0.3
+  m_in=60.0, m_post= 0.0: TrainKL=2.23721 | ValKL=2.81759+/-0.00506 | Revs=97.3
+  m_in=60.0, m_post=60.0: TrainKL=2.47188 | ValKL=2.74125+/-0.00348 | Revs=97.3
+  m_in=60.0, m_post=15.0: TrainKL=2.30896 | ValKL=2.72627+/-0.00460 | Revs=97.3
+  m_in=60.0, m_post=30.0: TrainKL=2.37512 | ValKL=2.72127+/-0.00426 | Revs=97.3
+[Reference + Post-hoc EB] BestSculley(B=1024,rev=True)+EB(m=50.0): ValKL=2.76571 | Lloyd@25+EB(m=15.0): ValKL=2.79302
+[Paper's smaller-k check] k=32: raw=2.8524/EB15=2.8423 | k=64: raw=2.8391/EB15=2.8157 | k=128: raw=2.8333/EB15=2.7892
+
+--- Residual Diagnostic: Baseline Bregman e-means (T=5, seed=0) ---
+Train clusters: active=256/256, k_eff=129.3, size q[0,10,25,50,75,90,100]=[5, 7, 11, 18, 48, 113, 412]
+Val clusters:   active=136/256, k_eff=61.0, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10     61    481     11   1.4270   2.7211   1.2941    0.7%
+       11-25     94   1512     56   1.7683   2.4945   0.7262    3.3%
+       26-50     37   1277     99   2.1034   2.6644   0.5610    6.2%
+      51-100     32   2234    221   2.3850   2.8832   0.4982   15.0%
+     101-250     24   3797    637   2.5296   2.8777   0.3482   43.1%
+        >250      8   2619    476   2.5830   2.8297   0.2467   31.7%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.8338 | Present-in-doc & Unseen-in-cluster(df=0)=0.2437 (  8.6%) | df=1..2=0.3708 ( 13.1%) | df>=3=1.5271 ( 53.9%) | Absent-in-doc=0.6921 ( 24.4%)
+By vocab freq rank: top200=0.8739 (30.8%), mid200-800=1.0220 (36.1%), tail800-2000=0.9378 (33.1%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.3425 | Q2(nnz 16-26): 3.0677 | Q3(nnz 26-42): 2.7682 | Q4(nnz 42-765): 2.1897
+Centroid geometry: NN-KL q[10,50,90]=[0.5917, 1.4813, 2.2322], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.6522, 1.6313, 2.3283]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.20 -> ValKL=2.7897 | oracle_per_cluster_lam -> ValKL=2.7867 (spread q[10,50,90]=[0.1, 0.2, 0.4])
+
+[Post-hoc EB assignment shift (T=5, seed=0, m=20.0)]: reassigned_val_frac=0.371, ValKL(fixed base assign + shrunk C)=2.80163 vs ValKL(reassigned with shrunk C)=2.75619
+
+--- Residual Diagnostic: Simple Fix Post-hoc EB m=20.0 (T=5, seed=0) ---
+Train clusters: active=256/256, k_eff=144.7, size q[0,10,25,50,75,90,100]=[6, 9, 12, 21, 50, 111, 364]
+Val clusters:   active=245/256, k_eff=150.0, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10     38    329     68   2.3398   3.0838   0.7440    5.1%
+       11-25    106   1743    300   2.2289   2.8679   0.6390   20.8%
+       26-50     48   1685    221   2.2856   2.7384   0.4528   14.6%
+      51-100     32   2261    245   2.4303   2.7541   0.3239   16.3%
+     101-250     26   4068    460   2.5311   2.6837   0.1527   29.9%
+        >250      6   1834    206   2.5627   2.6687   0.1060   13.3%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.7562 | Present-in-doc & Unseen-in-cluster(df=0)=0.5611 ( 20.4%) | df=1..2=0.4644 ( 16.8%) | df>=3=1.0659 ( 38.7%) | Absent-in-doc=0.6648 ( 24.1%)
+By vocab freq rank: top200=0.8616 (31.3%), mid200-800=0.9944 (36.1%), tail800-2000=0.9001 (32.7%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.2677 | Q2(nnz 16-26): 2.9747 | Q3(nnz 26-42): 2.6848 | Q4(nnz 42-765): 2.1311
+Centroid geometry: NN-KL q[10,50,90]=[0.3364, 0.4441, 0.5753], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.2691, 0.4213, 0.5983]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7823 | oracle_per_cluster_lam -> ValKL=2.7489 (spread q[10,50,90]=[0.2, 0.5, 0.8])
+
+--- Residual Diagnostic: Simple Fix In-loop EB (m_in=60.0, m_post=30.0, T=5, seed=0) ---
+Train clusters: active=256/256, k_eff=169.5, size q[0,10,25,50,75,90,100]=[2, 10, 15, 27, 60, 114, 299]
+Val clusters:   active=238/256, k_eff=153.7, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10     29    234     39   2.3078   2.7758   0.4680    2.7%
+       11-25     94   1686    209   2.3608   2.9837   0.6229   15.3%
+       26-50     59   2090    250   2.3568   2.8326   0.4758   17.4%
+      51-100     41   2854    340   2.3656   2.7424   0.3768   22.9%
+     101-250     32   4757    630   2.3822   2.5647   0.1825   39.7%
+        >250      1    299     32   2.4272   2.6482   0.2210    2.1%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.7153 | Present-in-doc & Unseen-in-cluster(df=0)=0.5036 ( 18.5%) | df=1..2=0.5111 ( 18.8%) | df>=3=1.0432 ( 38.4%) | Absent-in-doc=0.6575 ( 24.2%)
+By vocab freq rank: top200=0.8575 (31.6%), mid200-800=0.9780 (36.0%), tail800-2000=0.8797 (32.4%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.2194 | Q2(nnz 16-26): 2.9392 | Q3(nnz 26-42): 2.6390 | Q4(nnz 42-765): 2.0961
+Centroid geometry: NN-KL q[10,50,90]=[0.1684, 0.3194, 0.484], frac(NN-KL<0.05)=0.008, KL(C||mu) q[10,50,90]=[0.1684, 0.337, 0.5331]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7395 | oracle_per_cluster_lam -> ValKL=2.7085 (spread q[10,50,90]=[0.2, 0.5, 0.8])
+
+Total runtime: 204.90s

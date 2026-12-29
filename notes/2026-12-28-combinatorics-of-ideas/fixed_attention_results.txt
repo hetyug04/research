@@ -1,0 +1,22 @@
+Per fixed input and fixed mask. Not certified does not mean variable.
+boolean_expressions: 2/6 attention heads certified fixed
+chains: 1/1 attention heads certified fixed
+checker: 1/1 attention heads certified fixed
+dyck_languages: 0/2 attention heads certified fixed
+graph: 5/5 attention heads certified fixed
+hanoi: 1/1 attention heads certified fixed
+maze: 4/4 attention heads certified fixed
+  read by Q/K: [0 1 2 3]
+  never written: [0 1 2 3 4 5 6]
+parity: 1/1 attention heads certified fixed
+shuffled_objects: 10/13 attention heads certified fixed
+web_of_lies: 10/25 attention heads certified fixed
+Maze 0: cache=False, 224 steps, 1.505 s, target match=True
+Maze 0: cache=True, 224 steps, 0.649 s, target match=True
+  Same final state, step count and output.
+Maze 1: cache=True, 238 steps, 0.725 s, target match=True
+Maze 1: cache=False, 238 steps, 1.540 s, target match=True
+  Same final state, step count and output.
+Maze 2: cache=False, 220 steps, 1.316 s, target match=True
+Maze 2: cache=True, 220 steps, 0.593 s, target match=True
+  Same final state, step count and output.

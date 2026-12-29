@@ -1,0 +1,522 @@
+You are a blind forensic auditor. Inspect the raw frozen spec, core executed script, raw stdout log, and raw JSON read-only. Ignore any builder summary.
+
+User-approved free hygiene checks locked pre-run:
+- D3/D4: compute Kalman oracle S* under [-1, 1]^4 clip + assert S_norm <= 1.05 & zero future-noise leakage.
+- D5/D6: common random numbers across arms per seed + within-arm / arm-demeaned split-half r.
+- D2: ridge linear-probe R^2 of held-out encoder features onto exact Kalman posterior mean.
+- D1: log validation scores for all 3 Joint-Reg-E2E presets.
+
+Tasks:
+1. Instrument: did positive control reproduce? Did competence check pass? Did numerical gates pass at FROZEN tolerance (report max observed vs spec)? Is metric reliability >= 0.7? List EVERY deviation or methodological defect.
+2. Compare the effect against minimum effect size and against strongest nulls (Joint-Reg-E2E, Random-Frozen, Static floor).
+3. Verdict (choose exactly ONE):
+   - INSTRUMENT-FAIL: hypothesis was not tested. State why, and the cheapest instrument or scale that could test it.
+   - KILL: instrument works and effect is absent or explained by a null.
+   - SIGNAL: state effect, why null fails to explain it, and single next null to run (Gate 4).
+4. Anomaly harvest (required for every verdict): list patterns that surprised you AND survived at least one null (to log in ANOMALIES.md as NEW questions, never as rescues).
+5. Report the strongest positive observation in the data, even if verdict is KILL or INSTRUMENT-FAIL.
+
+=== FROZEN SPEC ===
+# Gate 2 Bounded Probe Spec: `dec2026-alphaxiv-falsification-triage` (2026-12-27)
+
+- **Overall Gate 1 Verdict:** `READY_FOR_AUDIT`
+- **Winner Axis:** `axis-4-low-snr-two-stage-regularization`
+- **Target Hardware:** Colab L4 (24GB, fp32)
+- **Estimated Probe Time:** 24 min
+- **Cross-Family Audit Status:** `REVISED_AFTER_BLOCK`
+
+## Final Probe Spec (<=15 Lines)
+```text
+1. Task & Oracle: Calibrated low-SNR exogenous latent-factor Merton/LQG portfolio MDP (zero-mean 4D VAR(1) z_t with rho=0.75 and zero unconditional drift so best constant allocation in [-1,1]^4 has analytic S_static=0, noisy obs x_t in R^64 stacked over window W=12, action a_t in [-1,1]^4, T=252 steps/ep; exact Kalman-Bayes oracle Sharpe S* calibrated in [1.6, 2.0]).
+2. Architecture & Parity: Identical 3-layer MLP encoder (~230K params, d_z=16, fp32) + SAC actor/twin-critics across all 3 arms (2S-WM, Joint-Reg-E2E, Random-Frozen); identical 25k exogenous transition buffer (matching arXiv:2606.10448), batch=256, 16 vec envs; 12.5k total gradient updates for 2S-WM (2.5k Stage-1 + 10k Stage-2 SAC) and Joint-Reg-E2E, and 0 Stage-1 + 10k Stage-2 SAC updates for Random-Frozen.
+3. Hypothesis & Min Effect: Two-Stage Frozen Predictive World-Model (2S-WM: 2.5k Stage-1 EMA-target JEPA next-latent prediction + SIGReg lambda=0.1 + L2 1e-4, then encoder frozen for 10k Stage-2 SAC) beats Joint-Reg-E2E by Delta_S_norm >= +0.12 (~+0.20 Sharpe, >=65% of arXiv:2606.10448's +0.31 FPQC-SAC gap) via RL-gradient decoupling, beats Random-Frozen by Delta_S_norm_RF >= +0.06 (ruling out freeze-only regularization), clears absolute floor mean S_norm(2S-WM) >= 0.30, and beats analytic S_static.
+4. Metric Formula: Out-of-sample annualized Sharpe S = sqrt(252)*mean(r)/(std(r)+1e-8); oracle-normalized S_norm = S/S*; paired seed-k effects: Delta_S_norm = mean_k(S_norm_2SWM(k) - S_norm_JointRegE2E(k)), Delta_S_norm_RF = mean_k(S_norm_2SWM(k) - S_norm_RandomFrozen(k)), and Delta_S_static = mean_k(S_2SWM(k) - S_static).
+5. Positive Control (Pipeline, Non-Circular): Run the analytic Kalman policy vs. a degraded Kalman policy (posterior mean + calibrated noise, true gap >= +0.20 Sharpe) through the identical 50-episode eval and primary paired-CI code across the 8 seeds; primary 95% paired t-CI must recover the gap with LB > 0 (and exact permutation p < 0.05).
+6. Competence Check (n=50): On a matched high-SNR regime (10x lower obs/reward noise, 2 seeds), Vanilla E2E SAC must achieve S_norm >= 0.80 (>=80% of exact Kalman-Bayes oracle S*) across n=50 held-out episodes.
+7. Reliability Check: Split the 50 held-out eval episodes into disjoint 25/25 halves across all 24 low-SNR runs (3 arms x 8 seeds); require split-half Pearson r(S_Half1, S_Half2) >= 0.70.
+8. Decisive Nulls (Joint-Reg-E2E & Random-Frozen): (a) Joint-Reg-E2E: identical encoder/data/12.5k updates trained jointly with SAC + matched JEPA + SIGReg(0.1) + L2, best of 3 presets (lambda_aux, lambda_wd) in {(0.1,1e-4),(1.0,1e-4),(1.0,1e-3)} on 2 separate val seeds (drop (0.1,1e-4) under sequential fallback); (b) Random-Frozen: random-init frozen encoder (0 Stage-1) + 10k Stage-2 SAC on the same 8 seeds, replacing Vanilla-E2E. (Defer FinRL 6-asset, spectral decay, PPO to Gate 4.)
+9. Sample Size & Inference: n=8 paired test seeds (resampling unit = seed), 50 fixed held-out episodes (12,600 return steps) per run; primary inference = exact paired sign-flip permutation test (2^8=256 flips, min two-sided p=0.0078, alpha=0.05) + 95% paired t-interval (df=7); 10,000-resample paired percentile bootstrap reported as secondary only.
+10. Frozen Numerical Gates: fp32 throughout; 0 NaN/Inf in weights/losses/returns; analytic vs. MC Kalman oracle |S*_MC - S*|/S* <= 0.05; exact +/-0% encoder param parity across all 3 arms, +/-0% total update parity (12.5k) between 2S-WM and Joint-Reg-E2E, and 10k Stage-2 SAC parity between 2S-WM and Random-Frozen.
+11. KC1 (Instrument): Any numerical gate fail, high-SNR S_norm < 0.80, split-half r < 0.70, or Kalman vs. degraded-Kalman Positive Control primary t-CI LB <= 0 (or exact perm p >= 0.05) => INSTRUMENT-FAIL (halt).
+12. KC2 (Effect / Null): Fail if (a) Delta_S_norm < +0.12 or paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (regularization/auxiliary-loss artifact); (b) Delta_S_norm_RF < +0.06 or paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (FREEZE-ONLY); or (c) mean S_norm(2S-WM) < 0.30 or Delta_S_static paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (floor/no-learning fail).
+13. KC3 (Budget): Wall-clock exceeds 30 min cap (hard halt at 1.5x = 36 min), or sequential-fallback 200-update throughput pilot projects >28 min => STOP (cost).
+14. Runtime Estimate (Colab L4 24GB fp32, Total = 17 min, seed-batched via stack_module_state+vmap or batched linear layers): (a) Setup + Kalman oracle/pos-ctrl + high-SNR competence (2 seeds): 4 min; (b) Joint-Reg-E2E calibration (3 presets x 2 val seeds batched; sequential fallback: 2 presets after 200-update pilot): 5 min; (c) Main 3-arm x 8-seed seed-batched runs (1 batched run/arm): 6 min; (d) Held-out eval, split-half r, perm/t-CI/bootstrap & log: 2 min.
+```
+
+=== CORE EXECUTED CODE (probe_axis4_executed.py) ===
+"""
+from __future__ import annotations
+import itertools
+import json
+import math
+import os
+import time
+from pathlib import Path
+from typing import Dict, List, Tuple
+import numpy as np
+import torch
+import torch.nn as nn
+import torch.nn.functional as F
+WALL_T0 = time.perf_counter()
+HARD_CAP_MIN = 30.0
+HARD_HALT_MIN = 36.0
+D_LATENT = 4
+D_OBS = 64
+WINDOW = 12
+D_IN = D_OBS * WINDOW
+RHO = 0.75
+SIGMA_Z = math.sqrt(1.0 - RHO ** 2)
+T_EP = 252
+BURN_IN = 24
+ALPHA_RET = 0.082
+KAPPA_RISK = 2.0 * ALPHA_RET
+OPT_SCALE = ALPHA_RET / KAPPA_RISK
+LOW_SNR = dict(sigma_x=1.50, sigma_r=1.00)
+HIGH_SNR = dict(sigma_x=0.15, sigma_r=0.10)
+N_TRAIN_STEPS = 25_000
+N_VEC_ENVS = 16
+BATCH_SIZE = 256
+UPDATES_STAGE1 = 2_500
+UPDATES_STAGE2 = 10_000
+UPDATES_JOINT = 12_500
+WARMUP_STEPS = 1_024
+D_Z = 16
+ENC_H1 = 256
+ENC_H2 = 128
+SAC_H = 128
+GAMMA = 0.95
+TAU_TARGET = 0.005
+TAU_EMA = 0.99
+LR_ENC = 3e-4
+LR_SAC = 3e-4
+LR_ALPHA = 3e-4
+INIT_ALPHA = 0.05
+TARGET_ENTROPY = -float(D_LATENT)
+LAMBDA_SIGREG = 0.1
+WD_2SWM = 1e-4
+ENV_MATRIX_SEED = 20261227
+COMP_SEEDS = [200, 201]
+VAL_SEEDS = [100, 101]
+TEST_SEEDS = list(range(10, 18))
+N_EVAL_EPS = 50
+JOINT_PRESETS = [
+    (0.1, 1e-4),
+    (1.0, 1e-4),
+    (1.0, 1e-3),
+]
+
+def exact_window_kalman_weights(rho: float, sigma_x: float, window: int = WINDOW) -> Tuple[np.ndarray, float, float]:
+    q = 1.0 - rho ** 2
+    r = sigma_x ** 2
+    p = 1.0
+    w = np.zeros(window, dtype=np.float64)
+    for j in range(window):
+        p_pred = 1.0 if j == 0 else (rho ** 2) * p + q
+        k_gain = p_pred / (p_pred + r)
+        if j > 0:
+            w[:j] *= rho * (1.0 - k_gain)
+        w[j] = k_gain
+        p = (1.0 - k_gain) * p_pred
+    p_post = float(p)
+    v_zhat = float(1.0 - p_post)
+    return w, p_post, v_zhat
+def analytic_clipped_oracle_sharpe(
+    alpha: float,
+    sigma_r: float,
+    v_zhat: float,
+    p_post: float,
+    opt_scale: float = OPT_SCALE,
+    extra_noise_std: float = 0.0,
+) -> float:
+    v_u = v_zhat + extra_noise_std ** 2
+    std_u = math.sqrt(v_u)
+    beta_zu = v_zhat / v_u
+    var_z_given_u = 1.0 - (v_zhat ** 2) / v_u
+    nodes, weights = np.polynomial.hermite.hermgauss(64)
+    u = math.sqrt(2.0) * std_u * nodes
+    w_prob = weights / math.sqrt(math.pi)
+    a = np.clip(opt_scale * u, -1.0, 1.0)
+    mu_R_given_u = alpha * beta_zu * u
+    var_R_given_u = (alpha ** 2) * var_z_given_u + (sigma_r ** 2)
+    mean_1 = float(np.sum(w_prob * a * mu_R_given_u))
+    sec_1 = float(np.sum(w_prob * (a ** 2) * (mu_R_given_u ** 2 + var_R_given_u)))
+    var_1 = sec_1 - mean_1 ** 2
+    mean_4 = D_LATENT * mean_1
+    var_4 = D_LATENT * var_1
+    return float(math.sqrt(T_EP) * mean_4 / math.sqrt(var_4))
+def generate_exogenous_episodes(
+    seed: int,
+    n_episodes: int,
+    ep_len: int,
+    C: np.ndarray,
+    sigma_x: float,
+    sigma_r: float,
+    alpha: float = ALPHA_RET,
+    k_weights: np.ndarray | None = None,
+) -> Dict[str, np.ndarray]:
+    rng = np.random.default_rng(seed)
+    total_t = BURN_IN + ep_len + 1
+    z = np.zeros((n_episodes, total_t, D_LATENT), dtype=np.float64)
+    z[:, 0, :] = rng.standard_normal((n_episodes, D_LATENT))
+    eps = rng.standard_normal((n_episodes, total_t - 1, D_LATENT))
+    for t in range(total_t - 1):
+        z[:, t + 1, :] = RHO * z[:, t, :] + SIGMA_Z * eps[:, t, :]
+    eta = rng.standard_normal((n_episodes, total_t, D_OBS))
+    x = np.einsum("etd,od->eto", z, C) + sigma_x * eta
+    xi = rng.standard_normal((n_episodes, ep_len, D_LATENT))
+    z_active = z[:, BURN_IN : BURN_IN + ep_len, :]
+    R = alpha * z_active + sigma_r * xi
+    obs = np.empty((n_episodes, ep_len, D_IN), dtype=np.float32)
+    next_obs = np.empty((n_episodes, ep_len, D_IN), dtype=np.float32)
+    for t in range(ep_len):
+        idx = BURN_IN + t
+        obs[:, t, :] = x[:, idx - WINDOW + 1 : idx + 1, :].reshape(n_episodes, D_IN).astype(np.float32)
+        next_obs[:, t, :] = x[:, idx - WINDOW + 2 : idx + 2, :].reshape(n_episodes, D_IN).astype(np.float32)
+    z_hat = None
+    if k_weights is not None:
+        y = np.einsum("eto,od->etd", x, C)
+        z_hat = np.empty((n_episodes, ep_len, D_LATENT), dtype=np.float32)
+        for t in range(ep_len):
+            idx = BURN_IN + t
+            win_y = y[:, idx - WINDOW + 1 : idx + 1, :]
+            z_hat[:, t, :] = np.einsum("w,ewd->ed", k_weights, win_y).astype(np.float32)
+    done = np.zeros((n_episodes, ep_len), dtype=np.float32)
+    done[:, -1] = 1.0
+    x_curr = x[:, BURN_IN : BURN_IN + ep_len, :].reshape(-1, D_OBS)
+    xi_flat = xi.reshape(-1, D_LATENT)
+    xc = x_curr - x_curr.mean(axis=0, keepdims=True)
+    xic = xi_flat - xi_flat.mean(axis=0, keepdims=True)
+    corr_mat = (xc.T @ xic) / (np.linalg.norm(xc, axis=0, keepdims=True).T * np.linalg.norm(xic, axis=0, keepdims=True) + 1e-12)
+    max_leak_corr = float(np.max(np.abs(corr_mat)))
+    return dict(
+        obs=obs,
+        next_obs=next_obs,
+        R=R.astype(np.float32),
+        done=done,
+        z_hat=z_hat,
+        max_leak_corr=max_leak_corr,
+    )
+
+def sigreg_loss_batched(z: torch.Tensor, n_proj: int = 64) -> torch.Tensor:
+    S, B, D = z.shape
+    proj = torch.randn(S, D, n_proj, device=z.device, dtype=z.dtype)
+    proj = proj / (proj.norm(dim=1, keepdim=True) + 1e-8)
+    p = torch.bmm(z, proj)
+    phases = p.unsqueeze(-1) * _T_GRID.view(1, 1, 1, -1)
+    cf_real = torch.cos(phases).mean(dim=1)
+    cf_imag = torch.sin(phases).mean(dim=1)
+    err = (cf_real - _PHI_GAUSS.view(1, 1, -1)) ** 2 + cf_imag ** 2
+    per_seed = (err * _T_WEIGHTS.view(1, 1, -1)).sum(dim=-1).mean(dim=-1)
+    return per_seed.sum()
+@torch.no_grad()
+def ema_update(target: nn.Module, source: nn.Module, tau: float) -> None:
+    for tp, sp in zip(target.parameters(), source.parameters()):
+        tp.mul_(1.0 - tau).add_(sp, alpha=tau)
+@torch.no_grad()
+def clip_grad_norm_per_seed_(params: List[torch.Tensor], n_seeds: int, max_norm: float = 5.0) -> None:
+    sq_norms = torch.zeros(n_seeds, device=DEVICE, dtype=torch.float32)
+    for p in params:
+        if p.grad is not None:
+            g = p.grad.reshape(n_seeds, -1)
+            sq_norms.add_((g * g).sum(dim=1))
+    norms = torch.sqrt(sq_norms + 1e-12)
+    scales = torch.clamp(max_norm / (norms + 1e-6), max=1.0)
+    for p in params:
+        if p.grad is not None:
+            view_shape = [n_seeds] + [1] * (p.grad.ndim - 1)
+            p.grad.mul_(scales.view(*view_shape))
+
+def train_arm_batched(
+    arm_name: str,
+    seeds: List[int],
+    buf: Dict[str, torch.Tensor],
+    stage1_updates: int,
+    sac_updates: int,
+    freeze_encoder: bool,
+    joint_aux: bool,
+    lambda_aux: float,
+    lambda_wd: float,
+    pilot_only_updates: int = 0,
+) -> Dict[str, object]:
+    t0 = time.perf_counter()
+    S = len(seeds)
+    torch.manual_seed(seeds[0] * 31 + 7)
+    enc = BatchedEncoder(S).to(DEVICE)
+    enc.init_with_seeds(seeds)
+    enc_params_per_seed = enc.params_per_seed()
+    ema_enc = BatchedEncoder(S).to(DEVICE)
+    ema_enc.load_state_dict(enc.state_dict())
+    for p in ema_enc.parameters():
+        p.requires_grad_(False)
+    pred = BatchedPredictor(S).to(DEVICE)
+    pred.init_with_seeds(seeds)
+    actor = BatchedActor(S).to(DEVICE)
+    actor.init_with_seeds(seeds)
+    q1 = BatchedCritic(S).to(DEVICE); q1.init_with_seeds(seeds, offset=30)
+    q2 = BatchedCritic(S).to(DEVICE); q2.init_with_seeds(seeds, offset=40)
+    q1_t = BatchedCritic(S).to(DEVICE); q1_t.load_state_dict(q1.state_dict())
+    q2_t = BatchedCritic(S).to(DEVICE); q2_t.load_state_dict(q2.state_dict())
+    for p in itertools.chain(q1_t.parameters(), q2_t.parameters()):
+        p.requires_grad_(False)
+    log_alpha = torch.full((S, 1, 1), math.log(INIT_ALPHA), device=DEVICE, dtype=torch.float32, requires_grad=True)
+    obs_buf = buf["obs"]
+    nobs_buf = buf["next_obs"]
+    R_buf = buf["R"]
+    done_buf = buf["done"]
+    N = obs_buf.shape[1]
+    seed_arange = torch.arange(S, device=DEVICE).unsqueeze(1)
+    s1_count = 0
+    if stage1_updates > 0:
+        opt_s1 = torch.optim.AdamW(
+            list(enc.parameters()) + list(pred.parameters()),
+            lr=LR_ENC,
+            weight_decay=lambda_wd,
+        )
+        run_s1 = pilot_only_updates if pilot_only_updates > 0 else stage1_updates
+        for step in range(run_s1):
+            idx = torch.randint(0, N, (S, BATCH_SIZE), device=DEVICE)
+            s_b = obs_buf[seed_arange, idx]
+            ns_b = nobs_buf[seed_arange, idx]
+            z_b = enc(s_b)
+            z_pred = pred(z_b)
+            with torch.no_grad():
+                z_tgt = ema_enc(ns_b)
+            loss_jepa = ((z_pred - z_tgt) ** 2).mean(dim=(1, 2)).sum()
+            loss_sig = sigreg_loss_batched(z_b)
+            loss = loss_jepa + LAMBDA_SIGREG * loss_sig
+            opt_s1.zero_grad(set_to_none=True)
+            loss.backward()
+            clip_grad_norm_per_seed_(list(enc.parameters()) + list(pred.parameters()), S, 5.0)
+            opt_s1.step()
+            ema_update(ema_enc, enc, 1.0 - TAU_EMA)
+            s1_count += 1
+        check_finite(loss, tag=f"{arm_name}_stage1")
+    if freeze_encoder:
+        for p in enc.parameters():
+            p.requires_grad_(False)
+        enc.eval()
+    act_replay = torch.empty((S, N, D_LATENT), device=DEVICE, dtype=torch.float32)
+    rew_replay = torch.empty((S, N, 1), device=DEVICE, dtype=torch.float32)
+    buf_cursor = WARMUP_STEPS
+    with torch.no_grad():
+        a_init = torch.empty((S, WARMUP_STEPS, D_LATENT), device=DEVICE).uniform_(-1.0, 1.0)
+        r_init = (a_init * R_buf[:, :WARMUP_STEPS, :]).sum(dim=-1, keepdim=True) - 0.5 * KAPPA_RISK * (a_init ** 2).sum(dim=-1, keepdim=True)
+        act_replay[:, :WARMUP_STEPS, :] = a_init
+        rew_replay[:, :WARMUP_STEPS, :] = r_init
+    z_all_frozen = None
+    nz_all_frozen = None
+    if freeze_encoder:
+        with torch.no_grad():
+            chunks_z, chunks_nz = [], []
+            for start in range(0, N, 2048):
+                end = min(N, start + 2048)
+                chunks_z.append(enc(obs_buf[:, start:end, :]))
+                chunks_nz.append(enc(nobs_buf[:, start:end, :]))
+            z_all_frozen = torch.cat(chunks_z, dim=1)
+            nz_all_frozen = torch.cat(chunks_nz, dim=1)
+    critic_params = list(q1.parameters()) + list(q2.parameters())
+    if not freeze_encoder:
+        critic_params = critic_params + list(enc.parameters())
+        if joint_aux:
+            critic_params = critic_params + list(pred.parameters())
+    opt_critic = torch.optim.AdamW(critic_params, lr=LR_SAC, weight_decay=lambda_wd if not freeze_encoder else 0.0)
+    opt_actor = torch.optim.Adam(actor.parameters(), lr=LR_SAC)
+    opt_alpha = torch.optim.Adam([log_alpha], lr=LR_ALPHA)
+    n_ingest_chunks = (N - WARMUP_STEPS + N_VEC_ENVS - 1) // N_VEC_ENVS
+    ingest_interval = max(1, int((0.50 * sac_updates) // n_ingest_chunks))
+    run_sac = pilot_only_updates if pilot_only_updates > 0 else sac_updates
+    sac_count = 0
+    for step in range(run_sac):
+        if buf_cursor < N and (step % ingest_interval == 0):
+            end_c = min(N, buf_cursor + N_VEC_ENVS)
+            with torch.no_grad():
+                if freeze_encoder:
+                    z_step = z_all_frozen[:, buf_cursor:end_c, :]
+                else:
+                    z_step = enc(obs_buf[:, buf_cursor:end_c, :])
+                a_step, _ = actor.sample(z_step)
+                r_step = (a_step * R_buf[:, buf_cursor:end_c, :]).sum(dim=-1, keepdim=True) - 0.5 * KAPPA_RISK * (a_step ** 2).sum(dim=-1, keepdim=True)
+                act_replay[:, buf_cursor:end_c, :] = a_step
+                rew_replay[:, buf_cursor:end_c, :] = r_step
+            buf_cursor = end_c
+        idx = torch.randint(0, buf_cursor, (S, BATCH_SIZE), device=DEVICE)
+        a_b = act_replay[seed_arange, idx]
+        u_b = rew_replay[seed_arange, idx]
+        d_b = done_buf[seed_arange, idx].unsqueeze(-1)
+        if freeze_encoder:
+            z_b = z_all_frozen[seed_arange, idx]
+            nz_b = nz_all_frozen[seed_arange, idx]
+        else:
+            s_b = obs_buf[seed_arange, idx]
+            ns_b = nobs_buf[seed_arange, idx]
+            z_b = enc(s_b)
+            with torch.no_grad():
+                nz_b = enc(ns_b)
+        alpha_val = log_alpha.exp().detach()
+        with torch.no_grad():
+            na_b, nlogp_b = actor.sample(nz_b)
+            tq1 = q1_t(nz_b, na_b)
+            tq2 = q2_t(nz_b, na_b)
+            tq = torch.min(tq1, tq2) - alpha_val * nlogp_b
+            y_target = u_b + GAMMA * (1.0 - d_b) * tq
+        q1_val = q1(z_b, a_b)
+        q2_val = q2(z_b, a_b)
+        loss_q = (((q1_val - y_target) ** 2).mean(dim=(1, 2)) + ((q2_val - y_target) ** 2).mean(dim=(1, 2))).sum()
+        loss_total_c = loss_q
+        if joint_aux and not freeze_encoder:
+            z_pred = pred(z_b)
+            with torch.no_grad():
+                z_tgt = ema_enc(ns_b)
+            loss_jepa = ((z_pred - z_tgt) ** 2).mean(dim=(1, 2)).sum()
+            loss_sig = sigreg_loss_batched(z_b)
+            loss_total_c = loss_q + lambda_aux * (loss_jepa + LAMBDA_SIGREG * loss_sig)
+        opt_critic.zero_grad(set_to_none=True)
+        loss_total_c.backward()
+        clip_grad_norm_per_seed_(critic_params, S, 5.0)
+        opt_critic.step()
+        if joint_aux and not freeze_encoder:
+            ema_update(ema_enc, enc, 1.0 - TAU_EMA)
+        z_det = z_b.detach()
+        a_pi, logp_pi = actor.sample(z_det)
+        q_pi = torch.min(q1(z_det, a_pi), q2(z_det, a_pi))
+        loss_actor = (alpha_val * logp_pi - q_pi).mean(dim=(1, 2)).sum()
+        opt_actor.zero_grad(set_to_none=True)
+        loss_actor.backward()
+        clip_grad_norm_per_seed_(list(actor.parameters()), S, 5.0)
+        opt_actor.step()
+        loss_alpha = (-log_alpha * (logp_pi.detach() + TARGET_ENTROPY)).mean(dim=(1, 2)).sum()
+        opt_alpha.zero_grad(set_to_none=True)
+        loss_alpha.backward()
+        opt_alpha.step()
+        with torch.no_grad():
+            log_alpha.clamp_(math.log(1e-4), math.log(1.0))
+        ema_update(q1_t, q1, TAU_TARGET)
+        ema_update(q2_t, q2, TAU_TARGET)
+        sac_count += 1
+    if pilot_only_updates == 0:
+        assert buf_cursor == N, f"{arm_name} did not ingest full 25k buffer: {buf_cursor}/{N}"
+    check_finite(loss_total_c, loss_actor, log_alpha, tag=f"{arm_name}_end")
+    for p in itertools.chain(enc.parameters(), actor.parameters(), q1.parameters(), q2.parameters()):
+        check_finite(p, tag=f"{arm_name}_weights")
+    return dict(
+        enc=enc,
+        actor=actor,
+        enc_params_per_seed=enc_params_per_seed,
+        stage1_updates=s1_count,
+        sac_updates=sac_count,
+        total_updates=s1_count + sac_count,
+        wall_sec=time.perf_counter() - t0,
+    )
+
+def evaluate_arm_batched(
+    enc: BatchedEncoder,
+    actor: BatchedActor,
+    eval_set: Dict[str, object],
+    s_star: float,
+) -> Dict[str, object]:
+    enc.eval(); actor.eval()
+    obs = eval_set["obs"]
+    R = eval_set["R"]
+    z_hat_np = eval_set["z_hat"]
+    S, E, T, _ = obs.shape
+    obs_flat = obs.reshape(S, E * T, D_IN)
+    z_lat = enc(obs_flat)
+    acts = actor.act_deterministic(z_lat)
+    check_finite(z_lat, acts, tag="eval_forward")
+    acts_ep = acts.reshape(S, E, T, D_LATENT)
+    port_r = (acts_ep * R).sum(dim=-1).cpu().numpy()
+    z_lat_np = z_lat.reshape(S, E, T, D_Z).cpu().numpy()
+    sharpes, s_norms, h1_list, h2_list, r2_list = [], [], [], [], []
+    half = E // 2
+    for s in range(S):
+        r_all = port_r[s].reshape(-1)
+        s_val = sharpe_from_returns(r_all)
+        sharpes.append(s_val)
+        s_norms.append(s_val / s_star)
+        h1_list.append(sharpe_from_returns(port_r[s, :half].reshape(-1)))
+        h2_list.append(sharpe_from_returns(port_r[s, half:].reshape(-1)))
+        X_tr = z_lat_np[s, :half].reshape(-1, D_Z).astype(np.float64)
+        Y_tr = z_hat_np[s, :half].reshape(-1, D_LATENT).astype(np.float64)
+        X_te = z_lat_np[s, half:].reshape(-1, D_Z).astype(np.float64)
+        Y_te = z_hat_np[s, half:].reshape(-1, D_LATENT).astype(np.float64)
+        X_tr_mean = X_tr.mean(axis=0, keepdims=True)
+        Y_tr_mean = Y_tr.mean(axis=0, keepdims=True)
+        Xc_tr = X_tr - X_tr_mean
+        Yc_tr = Y_tr - Y_tr_mean
+        Xc_te = X_te - X_tr_mean
+        Yc_te = Y_te - Y_tr_mean
+        W_ridge = np.linalg.solve(Xc_tr.T @ Xc_tr + 1.0 * np.eye(D_Z), Xc_tr.T @ Yc_tr)
+        Y_pred = Xc_te @ W_ridge
+        ss_res = float(np.sum((Yc_te - Y_pred) ** 2))
+        ss_tot = float(np.sum((Yc_te - Yc_te.mean(axis=0, keepdims=True)) ** 2)) + 1e-12
+        r2_list.append(1.0 - ss_res / ss_tot)
+    return dict(
+        S=sharpes,
+        S_norm=s_norms,
+        S_half1=h1_list,
+        S_half2=h2_list,
+        probe_R2=r2_list,
+        mean_S=float(np.mean(sharpes)),
+        mean_S_norm=float(np.mean(s_norms)),
+        mean_probe_R2=float(np.mean(r2_list)),
+    )
+def paired_inference(diffs: np.ndarray, seed: int = 42) -> Dict[str, float]:
+    diffs = np.asarray(diffs, dtype=np.float64)
+    n = len(diffs)
+    mean_d = float(np.mean(diffs))
+    sd_d = float(np.std(diffs, ddof=1))
+    se_d = sd_d / math.sqrt(n)
+    t_crit_table = {1: 12.7062047, 2: 4.3026527, 3: 3.1824463, 4: 2.7764451,
+                    5: 2.5705818, 6: 2.4469119, 7: 2.3646243, 8: 2.3060041, 9: 2.2621572}
+    t_crit = t_crit_table[n - 1]
+    t_lb = mean_d - t_crit * se_d
+    t_ub = mean_d + t_crit * se_d
+    signs = np.array(list(itertools.product([-1.0, 1.0], repeat=n)), dtype=np.float64)
+    perm_means = (signs @ diffs) / n
+    p_exact_two_sided = float(np.mean(np.abs(perm_means) >= abs(mean_d) - 1e-15))
+    p_exact_one_sided = float(np.mean(perm_means >= mean_d - 1e-15))
+    rng = np.random.default_rng(seed)
+    idx = rng.integers(0, n, size=(10_000, n))
+    boot_means = diffs[idx].mean(axis=1)
+    b_lb, b_ub = np.percentile(boot_means, [2.5, 97.5])
+    return dict(
+        mean=mean_d,
+        sd=sd_d,
+        se=se_d,
+        t_ci_lb=float(t_lb),
+        t_ci_ub=float(t_ub),
+        perm_p_two_sided=p_exact_two_sided,
+        perm_p_one_sided=p_exact_one_sided,
+        boot_ci_lb=float(b_lb),
+        boot_ci_ub=float(b_ub),
+    )
+
+=== RAW STDOUT ===
+=== GATE 3 PROBE START | device=cuda | fp32 ===
+[Oracle] Low-SNR S*_analytic=1.7073 (MC=1.6442, rel_err=0.0369 <= 0.05) | High-SNR S*=17.7570 | PosCtrl true gap=0.5404 | t=0.02m
+[PosCtrl §5] Kalman=1.672 vs Deg=1.132 | diff=0.539, t_CI_LB=0.453, perm_p=0.0078 | PASS=True | t=0.07m
+[Competence §6] High-SNR Vanilla E2E S_norm=[0.8146125185147355, 0.8381303896639558] (mean=0.8264 >= 0.80) | R2=0.5911 | 161.5s | PASS=True | t=2.78m
+[Val D1] preset=(0.1, 0.0001) -> S_norm=[-0.15245653807070902, -0.05858486025184433] (mean=-0.1055, R2=0.0296) | 233.9s | t=6.68m
+[Val D1] preset=(1.0, 0.0001) -> S_norm=[0.18623238563546063, 0.0037686573782711895] (mean=0.0950, R2=0.2478) | 234.2s | t=10.58m
+[Val D1] preset=(1.0, 0.001) -> S_norm=[0.18467307953558934, 0.004598437145622282] (mean=0.0946, R2=0.2473) | 234.4s | t=14.49m
+[Val Best] selected Joint-Reg-E2E preset=(1.0, 0.0001) (top2_within_1se=True) | t=14.49m
+[Main 1/3: 2S-WM] mean_S=0.1132 | mean_S_norm=0.0663 | R2=0.1559 | 141.3s | t=16.84m
+[Main 2/3: Joint-Reg-E2E] mean_S=-0.0068 | mean_S_norm=-0.0040 | R2=0.2882 | 236.3s | t=20.78m
+[Main 3/3: Random-Frozen] mean_S=0.0563 | mean_S_norm=0.0330 | R2=0.0230 | 125.7s | t=22.88m
+
+================ GATE 3 PROBE SUMMARY ================
+Elapsed: 22.88 min / 30 min cap | Verdict: INSTRUMENT-FAIL
+KC1 (Instrument): False | {'oracle_rel_err_le_0.05': True, 'param_parity_ok': True, 'update_parity_ok': True, 'leakage_snorm_le_1.05': True, 'pos_ctrl_pass': True, 'competence_pass': True, 'split_half_arm_demeaned_ge_0.70': False}
+Split-half r: arm_demeaned=0.1442, per_arm={'2S-WM': 0.5166814017342244, 'Joint-Reg-E2E': -0.03860601404478446, 'Random-Frozen': 0.10980130938587937}, pooled=0.2001
+2S-WM         : S=0.1132, S_norm=0.0663, probe_R2=0.1559
+Joint-Reg-E2E : S=-0.0068, S_norm=-0.0040, probe_R2=0.2882
+Random-Frozen : S=0.0563, S_norm=0.0330, probe_R2=0.0230
+Delta(2S-Joint): mean=+0.0703, t95=[-0.0259, +0.1665], perm_p=0.1406, boot95=[-0.0112, +0.1457]
+Delta(2S-RF)   : mean=+0.0333, t95=[-0.0721, +0.1388], perm_p=0.4922, boot95=[-0.0494, +0.1122]
+Delta(2S-Stat) : mean=+0.1132, t95=[-0.0146, +0.2410], perm_p=0.0781
+Probe R2 diff  : mean=-0.1323, t95=[-0.1872, -0.0774], perm_p=0.0156
+KC2 (Effect)   : False | {'beat_joint_effect_ge_0.12': False, 'beat_joint_t_ci_lb_gt_0': False, 'beat_joint_perm_p_lt_0.05': False, 'beat_rf_effect_ge_0.06': False, 'beat_rf_t_ci_lb_gt_0': False, 'beat_rf_perm_p_lt_0.05': False, 'floor_2swm_ge_0.30': False, 'beat_static_t_ci_lb_gt_0': False, 'beat_static_perm_p_lt_0.05': False}
+Saved raw JSON : /content/gate3_axis4_results.json
+
+=== RAW JSON ===
+{"device":"cuda","gpu_name":"NVIDIA L4","spec_constants":{"D_LATENT":4,"D_OBS":64,"WINDOW":12,"RHO":0.75,"ALPHA_RET":0.082,"KAPPA_RISK":0.164,"LOW_SNR":{"sigma_x":1.5,"sigma_r":1.0},"HIGH_SNR":{"sigma_x":0.15,"sigma_r":0.1},"N_TRAIN_STEPS":25000,"BATCH_SIZE":256,"UPDATES_STAGE1":2500,"UPDATES_STAGE2":10000,"UPDATES_JOINT":12500,"N_EVAL_EPS":50,"TEST_SEEDS":[10,11,12,13,14,15,16,17],"VAL_SEEDS":[100,101],"COMP_SEEDS":[200,201],"S_static_analytic":0.0},"deviations":[],"oracle":{"S_star_low":1.7073,"S_star_low_mc":1.6442,"oracle_rel_err":0.0369,"v_zhat_low":0.4343,"p_post_low":0.5657,"S_star_high":17.757,"pos_ctrl_deg_noise_std":0.7,"pos_ctrl_true_gap":0.5404,"mc_max_leak_corr":0.008},"positive_control":{"kalman_S":[1.6241,1.7521,1.6905,1.4172,1.504,1.7212,1.6581,2.0053],"degraded_S":[1.1043,1.1545,1.2331,0.963,0.8582,1.0107,1.142,1.5918],"stats":{"mean":0.5394,"sd":0.1033,"se":0.0365,"t_ci_lb":0.453,"t_ci_ub":0.6258,"perm_p_two_sided":0.0078,"perm_p_one_sided":0.0039,"boot_ci_lb":0.4761,"boot_ci_ub":0.6094},"passed":true},"competence_check":{"eval":{"S":[14.4651,14.8827],"S_norm":[0.8146,0.8381],"S_half1":[14.3141,15.0004],"S_half2":[14.6259,14.7661],"probe_R2":[0.585,0.5973],"mean_S":14.6739,"mean_S_norm":0.8264,"mean_probe_R2":0.5911},"wall_sec":161.526,"passed":true,"train_max_leak_corr":0.0171,"eval_max_leak_corr":0.0244},"joint_calibration":{"all_presets":[{"lambda_aux":0.1,"lambda_wd":0.0001,"val_S_norm":[-0.1525,-0.0586],"mean_val_S_norm":-0.1055,"se_val_S_norm":0.0469,"mean_val_R2":0.0296,"wall_sec":233.8561},{"lambda_aux":1.0,"lambda_wd":0.0001,"val_S_norm":[0.1862,0.0038],"mean_val_S_norm":0.095,"se_val_S_norm":0.0912,"mean_val_R2":0.2478,"wall_sec":234.1874},{"lambda_aux":1.0,"lambda_wd":0.001,"val_S_norm":[0.1847,0.0046],"mean_val_S_norm":0.0946,"se_val_S_norm":0.09,"mean_val_R2":0.2473,"wall_sec":234.3602}],"selected_preset":[1.0,0.0001],"top2_within_1se":true},"main_arms":{"2S-WM":{"eval":{"S":[0.3085,0.2906,0.0734,0.0516,0.175,0.1739,-0.1263,-0.041],"S_norm":[0.1807,0.1702,0.043,0.0302,0.1025,0.1018,-0.074,-0.024],"S_half1":[0.1336,0.3492,0.1141,0.117,0.1016,0.2285,-0.1282,0.0653],"S_half2":[0.4827,0.2297,0.0329,-0.0141,0.2479,0.1201,-0.1243,-0.1474],"probe_R2":[0.1858,0.266,0.156,0.1323,0.0933,0.1694,0.0616,0.1828],"mean_S":0.1132,"mean_S_norm":0.0663,"mean_probe_R2":0.1559},"enc_params":232592,"stage1_updates":2500,"sac_updates":10000,"wall_sec":141.3466},"Joint-Reg-E2E":{"eval":{"S":[0.1681,0.1296,-0.0182,-0.0735,0.0586,-0.2878,0.1415,-0.1729],"S_norm":[0.0985,0.0759,-0.0107,-0.043,0.0343,-0.1686,0.0829,-0.1013],"S_half1":[0.3326,0.1022,-0.1042,-0.1691,-0.1293,-0.2897,0.4316,-0.3712],"S_half2":[0.0069,0.1562,0.0679,0.0225,0.2459,-0.2858,-0.1462,0.0285],"probe_R2":[0.3594,0.3474,0.3008,0.259,0.2819,0.3237,0.2539,0.1794],"mean_S":-0.0068,"mean_S_norm":-0.004,"mean_probe_R2":0.2882},"enc_params":232592,"stage1_updates":0,"sac_updates":12500,"wall_sec":236.3084},"Random-Frozen":{"eval":{"S":[-0.0596,0.1604,0.0775,-0.0267,0.0702,-0.0828,0.1275,0.1842],"S_norm":[-0.0349,0.094,0.0454,-0.0156,0.0411,-0.0485,0.0747,0.1079],"S_half1":[-0.0164,0.3232,0.0154,0.0478,0.0585,-0.2272,0.1602,0.2112],"S_half2":[-0.1018,-0.0032,0.1392,-0.1029,0.0818,0.0642,0.0943,0.1572],"probe_R2":[0.0233,0.0176,0.0342,0.0157,0.0216,0.0156,0.0302,0.0256],"mean_S":0.0563,"mean_S_norm":0.033,"mean_probe_R2":0.023},"enc_params":232592,"stage1_updates":0,"sac_updates":10000,"wall_sec":125.7313}},"hygiene":{"train_max_leak_corr":0.0207,"eval_max_leak_corr":0.0351,"max_snorm_obs":0.1807,"split_half_r_arm_demeaned":0.1442,"split_half_r_per_arm":{"2S-WM":0.5167,"Joint-Reg-E2E":-0.0386,"Random-Frozen":0.1098},"split_half_r_pooled":0.2001,"probe_R2_2SWM_minus_Joint":{"mean":-0.1323,"sd":0.0656,"se":0.0232,"t_ci_lb":-0.1872,"t_ci_ub":-0.0774,"perm_p_two_sided":0.0156,"perm_p_one_sided":0.9961,"boot_ci_lb":-0.1695,"boot_ci_ub":-0.086}},"primary_inference":{"Delta_S_norm_2SWM_vs_Joint":{"mean":0.0703,"sd":0.1151,"se":0.0407,"t_ci_lb":-0.0259,"t_ci_ub":0.1665,"perm_p_two_sided":0.1406,"perm_p_one_sided":0.0703,"boot_ci_lb":-0.0112,"boot_ci_ub":0.1457},"Delta_S_norm_2SWM_vs_RF":{"mean":0.0333,"sd":0.1262,"se":0.0446,"t_ci_lb":-0.0721,"t_ci_ub":0.1388,"perm_p_two_sided":0.4922,"perm_p_one_sided":0.2461,"boot_ci_lb":-0.0494,"boot_ci_ub":0.1122},"Delta_S_static_2SWM":{"mean":0.1132,"sd":0.1529,"se":0.0541,"t_ci_lb":-0.0146,"t_ci_ub":0.241,"perm_p_two_sided":0.0781,"perm_p_one_sided":0.0391,"boot_ci_lb":0.0138,"boot_ci_ub":0.2099}},"kc1":{"passed":false,"checks":{"oracle_rel_err_le_0.05":true,"param_parity_ok":true,"update_parity_ok":true,"leakage_snorm_le_1.05":true,"pos_ctrl_pass":true,"competence_pass":true,"split_half_arm_demeaned_ge_0.70":false}},"kc2":{"passed":false,"checks":{"beat_joint_effect_ge_0.12":false,"beat_joint_t_ci_lb_gt_0":false,"beat_joint_perm_p_lt_0.05":false,"beat_rf_effect_ge_0.06":false,"beat_rf_t_ci_lb_gt_0":false,"beat_rf_perm_p_lt_0.05":false,"floor_2swm_ge_0.30":false,"beat_static_t_ci_lb_gt_0":false,"beat_static_perm_p_lt_0.05":false}},"kc3":{"passed":true,"total_wall_min":22.8771,"cap_min":30.0},"verdict":"INSTRUMENT-FAIL","total_wall_min":22.8771}

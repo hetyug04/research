@@ -1,0 +1,23 @@
+{
+  "python": "3.13.5 (tags/v3.13.5:6cb20a2, Jun 11 2025, 16:15:46) [MSC v.1943 64 bit (AMD64)]",
+  "numpy": "2.2.3",
+  "scipy": "1.16.3",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "processor": "Intel64 Family 6 Model 151 Stepping 2, GenuineIntel",
+  "blas_threads_requested": 2,
+  "files": {
+    "data.npz": "f14be9d036db1bae3a0d20648249482659c89af9c343a6a025922e69cdbf683f",
+    "paper.pdf": "e49344490cf6d5fdbab34e84a83b4a3e5243f403c6f3f8ee99f08540d4e9b444",
+    "prepare.py": "9917b055bde3afcc1f58f444c902d15220c6d1c1f405a2a65a9d37dc66a1e85e",
+    "experiment.py": "98627ea78dc5649547b9cd06085314c25dd0d2e85e6915b543f54af7999ad0bc",
+    "selection.json": "e6b358bc458fa6236739a0ad6cfc8b6c3e65873a081581628923ed7849796dfe"
+  },
+  "test_loss_access": "Only evaluate stage, after selection.json was fully written",
+  "scouts": {
+    "model": "gpt-6-luna",
+    "reasoning_effort": "high",
+    "fork_turns": "none",
+    "count": 4,
+    "scope": "read-only evidence"
+  }
+}

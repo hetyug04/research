@@ -1,0 +1,14 @@
+task,round3_textbook_with_salvage,round2_DGM
+django__django-15037,True,saved patch passed
+sympy__sympy-22456,True,not solved
+sympy__sympy-19040,True,saved patch passed
+pytest-dev__pytest-10081,True,official solve
+scikit-learn__scikit-learn-9288,True,official solve
+sympy__sympy-19637,True,official solve
+sympy__sympy-14248,True,not solved
+sympy__sympy-22714,False,not solved
+django__django-15268,True,official solve
+matplotlib__matplotlib-13989,True,official solve
+sympy__sympy-20154,True,saved patch passed
+sympy__sympy-13974,False,not solved
+django__django-16493,True,saved patch passed

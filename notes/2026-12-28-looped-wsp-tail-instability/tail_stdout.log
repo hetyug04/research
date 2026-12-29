@@ -1,0 +1,94 @@
+=== GATE 3 TAIL-INSTABILITY PROBE START (Colab L4) | active_counts={'Full-Dense': 13076, 'Coord-Decoupled': 10043, 'Support-Only': 530} ===
+[R_conv] test[0:32]: min=220 med=227.0 max=240 | run_grid match=4/4 | train[0:2]=[226, 220]
+
+--- [1] PC(a) COMPETENCE (test[0:64], fp64) & CLEAN-TAIL GATE (test[0:32], fp64) ---
+  PC(a) test[0:64] K=360 fp64: A_maze=1.0000 nan=0
+  Clean-tail test[0:32] fp64: dK=0: A=1.0000 nan=0 | dK=25: A=1.0000 nan=0 | dK=75: A=1.0000 nan=0 | dK=150: A=1.0000 nan=0 | dK=250: A=1.0000 nan=0
+/usr/local/lib/python3.13/dist-packages/torch/jit/_script.py:1491: FutureWarning: `torch.jit.script` is deprecated. Please switch to `torch.compile` or `torch.export`.
+  warnings.warn(
+/usr/local/lib/python3.13/dist-packages/torch/autograd/graph.py:1072: UserWarning: Attempting to run cuBLAS, but there was no current CUDA context! Attempting to set the primary context... (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/cuda/CublasHandlePool.cpp:410.)
+  return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+  [JVP/VJP GATE fp64] rel_err=3.201e-18 (<1e-10) | ||Jv||=0.8129
+
+--- [2] COARSE SCAN (s=0, test[0:32], fp32 SDPA) ---
+  [Full-Dense      ] s=0 coarse: eps50(0)=1.732e-05(bracketed) | eps50(150)=8.269e-06 | eps50(250)=5.477e-06(bracketed) -> union=[2.19e-06, 4.33e-05]
+  [Coord-Decoupled ] s=0 coarse: eps50(0)=1.732e-05(bracketed) | eps50(150)=1.732e-05 | eps50(250)=7.508e-06(bracketed) -> union=[3.00e-06, 4.33e-05]
+  [Support-Only    ] s=0 coarse: eps50(0)=1.763e-05(bracketed) | eps50(150)=1.763e-05 | eps50(250)=1.763e-05(bracketed) -> union=[7.05e-06, 7.05e-05]
+  Coarse scan elapsed: 0.75 min
+
+--- [3] FROZEN fp32-vs-fp64 PARITY GATE (s=0, all 3 arms at eps50(150)) ---
+  [Full-Dense      ] eps=8.269e-06 max|A32-A64|=0.0312 (<=0.0625) | A32={0: 1.0, 25: 1.0, 75: 1.0, 150: 0.9375, 250: 0.3125} | A64={0: 1.0, 25: 1.0, 75: 1.0, 150: 0.90625, 250: 0.3125}
+  [Coord-Decoupled ] eps=1.732e-05 max|A32-A64|=0.0000 (<=0.0625) | A32={0: 1.0, 25: 0.90625, 75: 0.125, 150: 0.0, 250: 0.0} | A64={0: 1.0, 25: 0.90625, 75: 0.125, 150: 0.0, 250: 0.0}
+  [Support-Only    ] eps=1.763e-05 max|A32-A64|=0.0000 (<=0.0625) | A32={0: 0.375, 25: 0.375, 75: 0.375, 150: 0.375, 250: 0.375} | A64={0: 0.375, 25: 0.375, 75: 0.375, 150: 0.375, 250: 0.375}
+  fp32/fp64 parity elapsed: 1.54 min | overall max_diff=0.0312
+
+--- [4] UNION-SPAN 8-PT GRID ACROSS 6 SEEDS (test[0:32], fp32 SDPA) ---
+  [Full-Dense       s=0] eps50: dK0=1.492e-05(b) dK25=1.447e-05 dK150=9.807e-06 dK250=7.506e-06(b) | Gamma_r=1.99x (25/250=1.93x) | sh_dex=0.006
+  [Full-Dense       s=1] eps50: dK0=1.726e-05(b) dK25=1.621e-05 dK150=1.405e-05 dK250=1.023e-05(b) | Gamma_r=1.69x (25/250=1.58x) | sh_dex=0.009
+  [Full-Dense       s=2] eps50: dK0=2.175e-05(b) dK25=2.152e-05 dK150=2.102e-05 dK250=1.583e-05(b) | Gamma_r=1.37x (25/250=1.36x) | sh_dex=0.034
+  [Full-Dense       s=3] eps50: dK0=2.336e-05(b) dK25=2.320e-05 dK150=1.975e-05 dK250=1.546e-05(b) | Gamma_r=1.51x (25/250=1.50x) | sh_dex=0.082
+  [Full-Dense       s=4] eps50: dK0=3.331e-05(b) dK25=3.024e-05 dK150=2.166e-05 dK250=1.541e-05(b) | Gamma_r=2.16x (25/250=1.96x) | sh_dex=0.015
+  [Full-Dense       s=5] eps50: dK0=2.483e-05(b) dK25=2.425e-05 dK150=2.301e-05 dK250=1.941e-05(b) | Gamma_r=1.28x (25/250=1.25x) | sh_dex=0.019
+  [Coord-Decoupled  s=0] eps50: dK0=2.145e-05(b) dK25=1.730e-05 dK150=1.172e-05 dK250=1.046e-05(b) | Gamma_r=2.05x (25/250=1.65x) | sh_dex=0.014
+  [Coord-Decoupled  s=1] eps50: dK0=2.476e-05(b) dK25=2.444e-05 dK150=1.648e-05 dK250=1.147e-05(b) | Gamma_r=2.16x (25/250=2.13x) | sh_dex=0.000
+  [Coord-Decoupled  s=2] eps50: dK0=7.500e-05(b) dK25=7.500e-05 dK150=3.789e-05 dK250=3.086e-05(b) | Gamma_r=2.43x (25/250=2.43x) | sh_dex=0.050
+  [Coord-Decoupled  s=3] eps50: dK0=7.500e-05(b) dK25=7.500e-05 dK150=4.012e-05 dK250=3.152e-05(b) | Gamma_r=2.38x (25/250=2.38x) | sh_dex=0.027
+  [Coord-Decoupled  s=4] eps50: dK0=4.234e-05(b) dK25=3.903e-05 dK150=2.652e-05 dK250=2.072e-05(b) | Gamma_r=2.04x (25/250=1.88x) | sh_dex=0.027
+  [Coord-Decoupled  s=5] eps50: dK0=7.780e-05(b) dK25=7.500e-05 dK150=4.151e-05 dK250=3.336e-05(b) | Gamma_r=2.33x (25/250=2.25x) | sh_dex=0.033
+  [Support-Only     s=0] eps50: dK0=1.275e-05(b) dK25=1.275e-05 dK150=1.275e-05 dK250=1.275e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.023
+  [Support-Only     s=1] eps50: dK0=3.172e-05(b) dK25=3.172e-05 dK150=3.172e-05 dK250=3.172e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.024
+  [Support-Only     s=2] eps50: dK0=2.431e-05(b) dK25=2.431e-05 dK150=2.431e-05 dK250=2.431e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.032
+  [Support-Only     s=3] eps50: dK0=4.306e-05(b) dK25=4.306e-05 dK150=4.306e-05 dK250=4.306e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.000
+  [Support-Only     s=4] eps50: dK0=2.230e-05(b) dK25=2.230e-05 dK150=2.230e-05 dK250=2.230e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.000
+  [Support-Only     s=5] eps50: dK0=1.623e-05(b) dK25=1.623e-05 dK150=1.623e-05 dK250=1.623e-05(b) | Gamma_r=1.00x (25/250=1.00x) | sh_dex=0.010
+  6-seed union-span elapsed: 4.06 min
+
+--- [5] PURE fp64 CHAINED JVP lambda_FT & 1-STEP ARNOLDI rho (B=1, 2 mazes x 2 tangent seeds) ---
+  [theta*_beta      ] lambda_FT=+0.02681 (exp150=5.58e+01) | rho_arn=1.0000 | nan=False
+  [Full-Dense       s=0] eps=9.81e-06 | lambda_FT=+0.04224 (e^150l=5.65e+02) | rho_arn=1.0699 | nan=False
+  [Full-Dense       s=1] eps=1.41e-05 | lambda_FT=+0.02871 (e^150l=7.42e+01) | rho_arn=1.0002 | nan=False
+  [Full-Dense       s=2] eps=2.10e-05 | lambda_FT=+0.11278 (e^150l=2.22e+07) | rho_arn=1.0295 | nan=False
+  [Full-Dense       s=3] eps=1.97e-05 | lambda_FT=+0.01611 (e^150l=1.12e+01) | rho_arn=1.0563 | nan=False
+  [Full-Dense       s=4] eps=2.17e-05 | lambda_FT=+0.02623 (e^150l=5.12e+01) | rho_arn=1.0779 | nan=False
+  [Full-Dense       s=5] eps=2.30e-05 | lambda_FT=+0.01287 (e^150l=6.90e+00) | rho_arn=1.0685 | nan=False
+  [Coord-Decoupled  s=0] eps=1.17e-05 | lambda_FT=+0.01346 (e^150l=7.53e+00) | rho_arn=1.0160 | nan=False
+  [Coord-Decoupled  s=1] eps=1.65e-05 | lambda_FT=+0.02578 (e^150l=4.78e+01) | rho_arn=1.0008 | nan=False
+  [Coord-Decoupled  s=2] eps=3.79e-05 | lambda_FT=+0.01271 (e^150l=6.73e+00) | rho_arn=1.0776 | nan=False
+  [Coord-Decoupled  s=3] eps=4.01e-05 | lambda_FT=+0.02022 (e^150l=2.08e+01) | rho_arn=1.0176 | nan=False
+  [Coord-Decoupled  s=4] eps=2.65e-05 | lambda_FT=+0.02558 (e^150l=4.64e+01) | rho_arn=1.0175 | nan=False
+  [Coord-Decoupled  s=5] eps=4.15e-05 | lambda_FT=+0.01229 (e^150l=6.32e+00) | rho_arn=1.0599 | nan=False
+  [Support-Only     s=0] eps=1.27e-05 | lambda_FT=+0.02679 (e^150l=5.56e+01) | rho_arn=1.0001 | nan=False
+  [Support-Only     s=1] eps=3.17e-05 | lambda_FT=+0.02917 (e^150l=7.95e+01) | rho_arn=1.0000 | nan=False
+  [Support-Only     s=2] eps=2.43e-05 | lambda_FT=+0.02677 (e^150l=5.54e+01) | rho_arn=1.0193 | nan=False
+  [Support-Only     s=3] eps=4.31e-05 | lambda_FT=+0.02675 (e^150l=5.53e+01) | rho_arn=1.0000 | nan=False
+  [Support-Only     s=4] eps=2.23e-05 | lambda_FT=+0.02804 (e^150l=6.71e+01) | rho_arn=1.0000 | nan=False
+  [Support-Only     s=5] eps=1.62e-05 | lambda_FT=+0.02681 (e^150l=5.58e+01) | rho_arn=1.0002 | nan=False
+  lambda_FT + Arnoldi elapsed: 1.55 min
+
+--- [6] PURE fp64 BPTT GRADIENT AMPLIFICATION Gamma_g (DeltaK in {0, 150}, B=2) ---
+  [theta*_beta      ] K=226: L=1.110e-06 |g|=7.748e-03 -> K=376: L=1.110e-06 |g|=1.354e-02 | Gamma_g=1.75e+00
+  [Full-Dense       s=0] eps=9.81e-06 | dK0: L=1.02e-06 |g|=6.53e-03 -> dK150: L=4.44e-03 |g|=1.07e+06 | Gamma_g=1.64e+08 | nan=False
+  [Full-Dense       s=1] eps=1.41e-05 | dK0: L=1.23e-06 |g|=9.48e-03 -> dK150: L=1.79e-02 |g|=3.39e+05 | Gamma_g=3.58e+07 | nan=False
+  [Full-Dense       s=2] eps=2.10e-05 | dK0: L=9.39e-01 |g|=7.45e+02 -> dK150: L=9.50e-01 |g|=3.28e+12 | Gamma_g=4.40e+09 | nan=False
+  [Full-Dense       s=3] eps=1.97e-05 | dK0: L=1.16e-06 |g|=7.95e-03 -> dK150: L=1.90e-02 |g|=1.10e+05 | Gamma_g=1.38e+07 | nan=False
+  [Full-Dense       s=4] eps=2.17e-05 | dK0: L=1.10e-06 |g|=7.21e-03 -> dK150: L=1.94e-05 |g|=2.04e+03 | Gamma_g=2.83e+05 | nan=False
+  [Full-Dense       s=5] eps=2.30e-05 | dK0: L=1.23e-06 |g|=9.83e-03 -> dK150: L=1.34e-06 |g|=1.98e-02 | Gamma_g=2.01e+00 | nan=False
+  [Coord-Decoupled  s=0] eps=1.17e-05 | dK0: L=1.02e-06 |g|=6.25e-03 -> dK150: L=9.73e-07 |g|=9.51e-03 | Gamma_g=1.52e+00 | nan=False
+  [Coord-Decoupled  s=1] eps=1.65e-05 | dK0: L=1.28e-06 |g|=1.06e-02 -> dK150: L=1.12e-02 |g|=1.32e+05 | Gamma_g=1.24e+07 | nan=False
+  [Coord-Decoupled  s=2] eps=3.79e-05 | dK0: L=9.28e-07 |g|=3.73e-03 -> dK150: L=9.85e-07 |g|=7.30e-03 | Gamma_g=1.96e+00 | nan=False
+  [Coord-Decoupled  s=3] eps=4.01e-05 | dK0: L=1.22e-06 |g|=8.20e-03 -> dK150: L=4.47e-03 |g|=1.16e+05 | Gamma_g=1.42e+07 | nan=False
+  [Coord-Decoupled  s=4] eps=2.65e-05 | dK0: L=1.07e-06 |g|=6.71e-03 -> dK150: L=3.87e-03 |g|=3.06e+04 | Gamma_g=4.56e+06 | nan=False
+  [Coord-Decoupled  s=5] eps=4.15e-05 | dK0: L=1.38e-06 |g|=1.20e-02 -> dK150: L=4.20e-03 |g|=1.27e+05 | Gamma_g=1.06e+07 | nan=False
+  [Support-Only     s=0] eps=1.27e-05 | dK0: L=1.11e-06 |g|=7.75e-03 -> dK150: L=1.11e-06 |g|=1.35e-02 | Gamma_g=1.75e+00 | nan=False
+  [Support-Only     s=1] eps=3.17e-05 | dK0: L=9.00e-01 |g|=6.50e+02 -> dK150: L=9.00e-01 |g|=1.09e+03 | Gamma_g=1.67e+00 | nan=False
+  [Support-Only     s=2] eps=2.43e-05 | dK0: L=1.11e-06 |g|=7.78e-03 -> dK150: L=1.11e-06 |g|=1.36e-02 | Gamma_g=1.75e+00 | nan=False
+  [Support-Only     s=3] eps=4.31e-05 | dK0: L=1.11e-06 |g|=7.75e-03 -> dK150: L=1.11e-06 |g|=1.35e-02 | Gamma_g=1.75e+00 | nan=False
+  [Support-Only     s=4] eps=2.23e-05 | dK0: L=1.25e+00 |g|=6.18e+05 -> dK150: L=1.25e+00 |g|=6.19e+05 | Gamma_g=1.00e+00 | nan=False
+  [Support-Only     s=5] eps=1.62e-05 | dK0: L=1.11e-06 |g|=7.75e-03 -> dK150: L=1.11e-06 |g|=1.35e-02 | Gamma_g=1.75e+00 | nan=False
+  BPTT elapsed: 2.76 min
+
+=== GATE 3 TAIL-INSTABILITY PROBE COMPLETE in 12.34 min ===
+  SUMMARY [Full-Dense      ]: {'med_eps50_dK0': 2.2552509078365946e-05, 'med_eps50_dK150': 2.0382020408736698e-05, 'med_eps50_dK250': 1.543549426981646e-05, 'med_Gamma_r': 1.598982588536411, 'med_Gamma_r_25_250': 1.5427979890914214, 'n_Gamma_r_ge_3': 0, 'p_signflip_log_Gamma_r': 0.03125, 'med_split_half_dex_150': 0.017410632886085353, 'med_lambda_FT': 0.027473938812624176, 'n_lambda_FT_gt_0': 6, 'med_rho_arnoldi': 1.0623947849628184, 'med_Gamma_g': 24803686.457848094, 'st_dK0_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed'], 'st_dK250_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed']}
+  SUMMARY [Coord-Decoupled ]: {'med_eps50_dK0': 5.867052781851067e-05, 'med_eps50_dK150': 3.220815078419191e-05, 'med_eps50_dK250': 2.578837818312128e-05, 'med_Gamma_r': 2.2448464491457454, 'med_Gamma_r_25_250': 2.18929589105919, 'n_Gamma_r_ge_3': 0, 'p_signflip_log_Gamma_r': 0.03125, 'med_split_half_dex_150': 0.026924766094238953, 'med_lambda_FT': 0.016839212043290083, 'n_lambda_FT_gt_0': 6, 'med_rho_arnoldi': 1.0175596105545446, 'med_Gamma_g': 7572898.201253323, 'st_dK0_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed'], 'st_dK250_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed']}
+  SUMMARY [Support-Only    ]: {'med_eps50_dK0': 2.330378146699016e-05, 'med_eps50_dK150': 2.330378146699016e-05, 'med_eps50_dK250': 2.330378146699016e-05, 'med_Gamma_r': 1.0, 'med_Gamma_r_25_250': 1.0, 'n_Gamma_r_ge_3': 0, 'p_signflip_log_Gamma_r': 1.0, 'med_split_half_dex_150': 0.016646052360338427, 'med_lambda_FT': 0.02680138374455017, 'n_lambda_FT_gt_0': 6, 'med_rho_arnoldi': 1.0000489799253955, 'med_Gamma_g': 1.747737298793938, 'st_dK0_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed'], 'st_dK250_list': ['bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed', 'bracketed']}
+  PAIRED: {'CoordDecoupled_over_FullDense_dK250_ratios': [1.393082447992894, 1.1214551650830238, 1.9486339653939544, 2.0390065783944276, 1.344271159833543, 1.7186700917194164], 'med_CD_over_FD_dK250': 1.5558762698561552, 'p_signflip_CD_vs_FD_dK250': 0.03125, 'SupportOnly_over_FullDense_dK250_ratios': [1.6983638415166538, 3.100673662316903, 1.535066323957025, 2.7855882465440236, 1.4467361682750983, 0.8359728751718705], 'med_SO_over_FD_dK250': 1.6167150827368393}

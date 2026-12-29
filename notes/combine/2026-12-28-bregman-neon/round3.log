@@ -1,0 +1,134 @@
+
+========================================================================
+ROUND 3 FOCUSED VALIDATION REFINEMENT — BUDGET T=3 (seeds=[0, 1, 2])
+========================================================================
+
+--- Block 1: In-loop EB necessity inside Soft e-means (beta=12, r=16) ---
+  m_in= 0.0 (revs=340.0) | +EB(15): Val=2.70933+/-0.00376 | +HG(30,10,6): Tr=2.47975, Val=2.69593+/-0.00266
+  m_in= 5.0 (revs= 0.3) | +EB(15): Val=2.68816+/-0.00149 | +HG(30,10,6): Tr=2.39097, Val=2.67149+/-0.00055
+  m_in=10.0 (revs= 0.3) | +EB(15): Val=2.67909+/-0.00177 | +HG(30,10,6): Tr=2.37845, Val=2.66325+/-0.00117
+  m_in=20.0 (revs= 0.0) | +EB(15): Val=2.67133+/-0.00180 | +HG(30,10,6): Tr=2.38470, Val=2.65852+/-0.00166
+  m_in=30.0 (revs= 0.0) | +EB(15): Val=2.66800+/-0.00040 | +HG(30,10,6): Tr=2.40047, Val=2.65856+/-0.00052
+
+--- Block 2: Temperature beta & decoupling (m_in=10, r=16) ---
+  beta=( 8.0-> 8.0) | Raw=2.67963 | +EB(10)=2.66627 | +HG(25,8,6): Tr=2.43602, Val=2.66465+/-0.00078
+  beta=(10.0->10.0) | Raw=2.69869 | +EB(10)=2.67136 | +HG(25,8,6): Tr=2.38362, Val=2.65924+/-0.00107
+  beta=(14.0->14.0) | Raw=2.74319 | +EB(10)=2.69472 | +HG(25,8,6): Tr=2.34182, Val=2.66709+/-0.00050
+  beta=(18.0->18.0) | Raw=2.76537 | +EB(10)=2.70396 | +HG(25,8,6): Tr=2.33279, Val=2.66830+/-0.00204
+  beta=(16.0-> 8.0) | Raw=2.70518 | +EB(10)=2.67653 | +HG(25,8,6): Tr=2.37852, Val=2.66359+/-0.00207
+  beta=(16.0->10.0) | Raw=2.72088 | +EB(10)=2.68341 | +HG(25,8,6): Tr=2.35981, Val=2.66389+/-0.00205
+  beta=(20.0->10.0) | Raw=2.73374 | +EB(10)=2.69214 | +HG(25,8,6): Tr=2.36089, Val=2.66870+/-0.00268
+  beta=(25.0->10.0) | Raw=2.74370 | +EB(10)=2.69954 | +HG(25,8,6): Tr=2.36803, Val=2.67461+/-0.00136
+  beta=(12.0-> 8.0) | Raw=2.69661 | +EB(10)=2.67146 | +HG(25,8,6): Tr=2.39038, Val=2.66146+/-0.00117
+
+--- Block 3: Sparsity r & wall-clock speed vs Baseline (beta=14->10, m_in=10) ---
+  Baseline Hard e-means:           time=1.346s/run (1.00x)
+  Soft e-means r= 4 + HG(25,8,6): time=1.695s/run (1.26x) | Tr=2.36553 | Val=2.67966+/-0.00224
+  Soft e-means r= 8 + HG(25,8,6): time=1.763s/run (1.31x) | Tr=2.35901 | Val=2.66822+/-0.00169
+  Soft e-means r=16 + HG(25,8,6): time=1.899s/run (1.41x) | Tr=2.35981 | Val=2.66389+/-0.00205
+  Soft e-means r=32 + HG(25,8,6): time=2.128s/run (1.58x) | Tr=2.36353 | Val=2.66397+/-0.00212
+
+--- Block 4: Post-hoc Hier-Graph grid on top configs ---
+  Best base run for Block 4 sweep: min30_b12_12 (quick Val=2.65539)
+  Best HG grid on min30_b12_12: (m_loc=25, m_glob=0, tau=4) -> Tr=2.35331 | Val=2.65195+/-0.00058
+    HG variant [top_q=8     ]: Tr=2.35258 | Val=2.65373+/-0.00030
+    HG variant [top_q=16    ]: Tr=2.35331 | Val=2.65195+/-0.00058
+    HG variant [top_q=32    ]: Tr=2.35470 | Val=2.65158+/-0.00045
+    HG variant [unweighted_N]: Tr=2.35353 | Val=2.65220+/-0.00055
+    HG variant [sym_KL      ]: Tr=2.35403 | Val=2.65246+/-0.00011
+    HG variant [geom_loc    ]: Tr=2.34957 | Val=2.65030+/-0.00057
+    HG variant [2-step_HG   ]: Tr=2.45528 | Val=2.66920+/-0.00073
+    HG on C_ema instead of C_final: Tr=2.36890 | Val=2.65193+/-0.00047
+    HG with 0.5*mu + 0.5*p_cont:    Tr=2.35330 | Val=2.65194+/-0.00060
+  All top saved runs evaluated with best HG(ml=25, mg=0, tau=4):
+    min30_b12_12      : Tr=2.35331 | Val=2.65195+/-0.00058
+    min20_b12_12      : Tr=2.33521 | Val=2.65369+/-0.00182
+    min10_b10_10      : Tr=2.35506 | Val=2.65607+/-0.00104
+    min10_b12_8       : Tr=2.36144 | Val=2.65748+/-0.00135
+    min10_b12_12      : Tr=2.32610 | Val=2.65942+/-0.00153
+    min10_b8_8        : Tr=2.41010 | Val=2.65959+/-0.00076
+
+--- Residual Diagnostic: Best Combo A (min30_b12_12 + HG(25,0,4), T=3, seed=0) ---
+Train clusters: active=256/256, k_eff=234.4, size q[0,10,25,50,75,90,100]=[6, 25, 31, 44, 59, 75, 107]
+Val clusters:   active=252/256, k_eff=213.2, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10      1      6      4   2.5686   3.2709   0.7023    0.3%
+       11-25     28    583     83   2.4353   2.9247   0.4894    6.1%
+       26-50    136   5091    645   2.4222   2.7788   0.3565   45.0%
+      51-100     89   6030    747   2.2919   2.5206   0.2287   47.3%
+     101-250      2    210     21   2.1598   2.2916   0.1318    1.2%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.6528 | Present-in-doc & Unseen-in-cluster(df=0)=0.5540 ( 20.9%) | df=1..2=0.6146 ( 23.2%) | df>=3=0.8222 ( 31.0%) | Absent-in-doc=0.6619 ( 25.0%)
+By vocab freq rank: top200=0.8386 (31.6%), mid200-800=0.9584 (36.1%), tail800-2000=0.8558 (32.3%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.1650 | Q2(nnz 16-26): 2.8653 | Q3(nnz 26-42): 2.5760 | Q4(nnz 42-765): 2.0381
+Centroid geometry: NN-KL q[10,50,90]=[0.123, 0.2546, 0.4178], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.2936, 0.5153, 0.7337]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7387 | oracle_per_cluster_lam -> ValKL=2.7211 (spread q[10,50,90]=[0.2, 0.4, 0.65])
+
+========================================================================
+ROUND 3 FOCUSED VALIDATION REFINEMENT — BUDGET T=5 (seeds=[0, 1, 2])
+========================================================================
+
+--- Block 1: In-loop EB necessity inside Soft e-means (beta=12, r=16) ---
+  m_in= 0.0 (revs=367.3) | +EB(15): Val=2.71135+/-0.00200 | +HG(30,10,6): Tr=2.46248, Val=2.69517+/-0.00033
+  m_in= 5.0 (revs= 0.3) | +EB(15): Val=2.69580+/-0.00065 | +HG(30,10,6): Tr=2.37607, Val=2.67387+/-0.00132
+  m_in=10.0 (revs= 0.0) | +EB(15): Val=2.68792+/-0.00231 | +HG(30,10,6): Tr=2.35809, Val=2.66531+/-0.00073
+  m_in=20.0 (revs= 0.0) | +EB(15): Val=2.68071+/-0.00213 | +HG(30,10,6): Tr=2.36073, Val=2.65990+/-0.00119
+  m_in=30.0 (revs= 0.0) | +EB(15): Val=2.67652+/-0.00045 | +HG(30,10,6): Tr=2.37580, Val=2.66050+/-0.00060
+
+--- Block 2: Temperature beta & decoupling (m_in=10, r=16) ---
+  beta=( 8.0-> 8.0) | Raw=2.70015 | +EB(10)=2.67621 | +HG(25,8,6): Tr=2.40293, Val=2.66611+/-0.00138
+  beta=(10.0->10.0) | Raw=2.72307 | +EB(10)=2.68199 | +HG(25,8,6): Tr=2.35424, Val=2.66098+/-0.00029
+  beta=(14.0->14.0) | Raw=2.76737 | +EB(10)=2.70348 | +HG(25,8,6): Tr=2.32616, Val=2.66589+/-0.00124
+  beta=(18.0->18.0) | Raw=2.79505 | +EB(10)=2.71884 | +HG(25,8,6): Tr=2.32636, Val=2.67612+/-0.00128
+  beta=(16.0-> 8.0) | Raw=2.73722 | +EB(10)=2.69193 | +HG(25,8,6): Tr=2.34931, Val=2.66742+/-0.00220
+  beta=(16.0->10.0) | Raw=2.75452 | +EB(10)=2.69937 | +HG(25,8,6): Tr=2.33778, Val=2.66826+/-0.00198
+  beta=(20.0->10.0) | Raw=2.76575 | +EB(10)=2.70717 | +HG(25,8,6): Tr=2.34286, Val=2.67339+/-0.00018
+  beta=(25.0->10.0) | Raw=2.77483 | +EB(10)=2.71337 | +HG(25,8,6): Tr=2.35496, Val=2.68126+/-0.00194
+  beta=(12.0-> 8.0) | Raw=2.72017 | +EB(10)=2.68243 | +HG(25,8,6): Tr=2.35667, Val=2.66278+/-0.00067
+
+--- Block 3: Sparsity r & wall-clock speed vs Baseline (beta=14->10, m_in=10) ---
+  Baseline Hard e-means:           time=1.371s/run (1.00x)
+  Soft e-means r= 4 + HG(25,8,6): time=1.900s/run (1.39x) | Tr=2.34991 | Val=2.67896+/-0.00049
+  Soft e-means r= 8 + HG(25,8,6): time=2.094s/run (1.53x) | Tr=2.34117 | Val=2.67277+/-0.00175
+  Soft e-means r=16 + HG(25,8,6): time=2.295s/run (1.67x) | Tr=2.33778 | Val=2.66826+/-0.00198
+  Soft e-means r=32 + HG(25,8,6): time=2.989s/run (2.18x) | Tr=2.33762 | Val=2.66697+/-0.00261
+
+--- Block 4: Post-hoc Hier-Graph grid on top configs ---
+  Best base run for Block 4 sweep: min20_b12_12 (quick Val=2.65802)
+  Best HG grid on min20_b12_12: (m_loc=25, m_glob=4, tau=4) -> Tr=2.32347 | Val=2.65666+/-0.00148
+    HG variant [top_q=8     ]: Tr=2.32289 | Val=2.65804+/-0.00185
+    HG variant [top_q=16    ]: Tr=2.32347 | Val=2.65666+/-0.00148
+    HG variant [top_q=32    ]: Tr=2.32510 | Val=2.65732+/-0.00147
+    HG variant [unweighted_N]: Tr=2.32299 | Val=2.65603+/-0.00151
+    HG variant [sym_KL      ]: Tr=2.32481 | Val=2.65857+/-0.00151
+    HG variant [geom_loc    ]: Tr=2.31966 | Val=2.65576+/-0.00136
+    HG variant [2-step_HG   ]: Tr=2.45640 | Val=2.67903+/-0.00097
+    HG on C_ema instead of C_final: Tr=2.33637 | Val=2.65281+/-0.00120
+    HG with 0.5*mu + 0.5*p_cont:    Tr=2.32373 | Val=2.65557+/-0.00148
+  All top saved runs evaluated with best HG(ml=25, mg=4, tau=4):
+    min30_b12_12      : Tr=2.34020 | Val=2.65633+/-0.00057
+    min20_b12_12      : Tr=2.32347 | Val=2.65666+/-0.00148
+    min10_b10_10      : Tr=2.33969 | Val=2.65926+/-0.00033
+    min10_b12_8       : Tr=2.34171 | Val=2.66078+/-0.00087
+    min10_b12_12      : Tr=2.31895 | Val=2.66252+/-0.00113
+    min10_b8_8        : Tr=2.38967 | Val=2.66366+/-0.00130
+
+--- Residual Diagnostic: Best Combo A (min30_b12_12 + HG(25,4,4), T=5, seed=0) ---
+Train clusters: active=256/256, k_eff=232.0, size q[0,10,25,50,75,90,100]=[10, 24, 30, 43, 56, 76, 120]
+Val clusters:   active=251/256, k_eff=212.0, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10      1     10      2   2.3230   2.6829   0.3599    0.1%
+       11-25     36    762    100   2.4393   2.9155   0.4762    7.3%
+       26-50    132   5059    638   2.4019   2.7705   0.3686   44.4%
+      51-100     80   5319    659   2.2896   2.5523   0.2627   42.2%
+     101-250      7    770    101   2.1871   2.3650   0.1779    6.0%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.6569 | Present-in-doc & Unseen-in-cluster(df=0)=0.5555 ( 20.9%) | df=1..2=0.6043 ( 22.7%) | df>=3=0.8377 ( 31.5%) | Absent-in-doc=0.6593 ( 24.8%)
+By vocab freq rank: top200=0.8422 (31.7%), mid200-800=0.9606 (36.2%), tail800-2000=0.8541 (32.1%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.1788 | Q2(nnz 16-26): 2.8659 | Q3(nnz 26-42): 2.5783 | Q4(nnz 42-765): 2.0388
+Centroid geometry: NN-KL q[10,50,90]=[0.1538, 0.2862, 0.4049], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.2843, 0.4852, 0.6616]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7294 | oracle_per_cluster_lam -> ValKL=2.7116 (spread q[10,50,90]=[0.2, 0.4, 0.65])
+
+Total runtime: 334.28s

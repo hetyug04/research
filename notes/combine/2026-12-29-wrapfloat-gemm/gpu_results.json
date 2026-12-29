@@ -1,0 +1,69 @@
+{
+  "gpu": "AMD Radeon RX 6750 XT",
+  "regime_a_int32": [
+    {
+      "N": 512,
+      "fp64_dgemm_ms": 0.35589900612831116,
+      "fp64_tflops": 0.7542461523571151,
+      "u32_hip_ms": 0.15889999270439148,
+      "u32_tops": 1.6893358610744689,
+      "wf32_e2e_ms": 0.5709499716758728,
+      "karatsuba_3dgemm_ms": 1.3505280017852783,
+      "native_hip_exact_raw_ms": 0.21619899570941925,
+      "native_hip_exact_e2e_ms": 0.3256309926509857,
+      "native_hip_exact_tops": 1.2416128720634245,
+      "wf32_speedup_vs_karatsuba": 2.365405147181565,
+      "native_speedup_vs_wf32": 1.7533649577631643,
+      "wf_errors_of_64": 0,
+      "nat_errors_of_64": 0
+    },
+    {
+      "N": 1024,
+      "fp64_dgemm_ms": 2.6838998794555664,
+      "fp64_tflops": 0.8001355283177034,
+      "u32_hip_ms": 0.8787990212440491,
+      "u32_tops": 2.4436573051253183,
+      "wf32_e2e_ms": 3.679827928543091,
+      "karatsuba_3dgemm_ms": 8.81206226348877,
+      "native_hip_exact_raw_ms": 1.4858009815216064,
+      "native_hip_exact_e2e_ms": 1.683899998664856,
+      "native_hip_exact_tops": 1.4453373464599313,
+      "wf32_speedup_vs_karatsuba": 2.3946941092372276,
+      "native_speedup_vs_wf32": 2.18530074913046,
+      "wf_errors_of_64": 0,
+      "nat_errors_of_64": 0
+    },
+    {
+      "N": 2048,
+      "fp64_dgemm_ms": 21.116331100463867,
+      "fp64_tflops": 0.8135821086657713,
+      "u32_hip_ms": 6.798399925231934,
+      "u32_tops": 2.5270459774273863,
+      "wf32_e2e_ms": 28.59874725341797,
+      "karatsuba_3dgemm_ms": 66.77549743652344,
+      "native_hip_exact_raw_ms": 12.59280014038086,
+      "native_hip_exact_e2e_ms": 13.175291061401367,
+      "native_hip_exact_tops": 1.3642612439238164,
+      "wf32_speedup_vs_karatsuba": 2.3349098771640353,
+      "native_speedup_vs_wf32": 2.1706349499330235,
+      "wf_errors_of_64": 0,
+      "nat_errors_of_64": 0
+    },
+    {
+      "N": 4096,
+      "fp64_dgemm_ms": 169.2794189453125,
+      "fp64_tflops": 0.8119058674014064,
+      "u32_hip_ms": 54.179100036621094,
+      "u32_tops": 2.536752241715004,
+      "wf32_e2e_ms": 227.2504119873047,
+      "karatsuba_3dgemm_ms": 520.5960693359375,
+      "native_hip_exact_raw_ms": 100.5896987915039,
+      "native_hip_exact_e2e_ms": 105.34671783447266,
+      "native_hip_exact_tops": 1.366332289719596,
+      "wf32_speedup_vs_karatsuba": 2.290847637121206,
+      "native_speedup_vs_wf32": 2.1571665131928905,
+      "wf_errors_of_64": 0,
+      "nat_errors_of_64": 0
+    }
+  ]
+}

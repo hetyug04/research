@@ -1,0 +1,2726 @@
+{
+  "3": {
+    "scores": {
+      "original": {
+        "config": {
+          "method": "ema"
+        },
+        "val": [
+          2.835339878089884,
+          2.834205877286199,
+          2.8327638353401428
+        ],
+        "median": 2.834205877286199,
+        "runs": [
+          {
+            "seconds": 1.1004293002188206,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 1.0370581988245249,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 1.008941600099206,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "ema_a0.125_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.125,
+          "final": false
+        },
+        "val": [
+          2.7990352940829046,
+          2.80450568657376,
+          2.7974859201394637
+        ],
+        "median": 2.7990352940829046,
+        "runs": [
+          {
+            "seconds": 0.9968800991773605,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 474,
+            "final_nonempty": 256,
+            "median_final_mass": 27.0,
+            "median_weight_ess": 84.27371415203461
+          },
+          {
+            "seconds": 0.9744982998818159,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 389,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 74.63982753498094
+          },
+          {
+            "seconds": 1.0273529011756182,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 430,
+            "final_nonempty": 256,
+            "median_final_mass": 18.5,
+            "median_weight_ess": 59.98827046629617
+          }
+        ]
+      },
+      "ema_a0.125_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.125,
+          "final": true
+        },
+        "val": [
+          2.8427063073894665,
+          2.8404433901304493,
+          2.8311242766175346
+        ],
+        "median": 2.8404433901304493,
+        "runs": [
+          {
+            "seconds": 0.9637706987559795,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 474,
+            "final_nonempty": 256,
+            "median_final_mass": 27.0,
+            "median_weight_ess": 84.27371415203461
+          },
+          {
+            "seconds": 0.9729973003268242,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 389,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 74.63982753498094
+          },
+          {
+            "seconds": 0.9939252007752657,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.038681280590479206,
+            "revivals": 430,
+            "final_nonempty": 256,
+            "median_final_mass": 18.5,
+            "median_weight_ess": 59.98827046629617
+          }
+        ]
+      },
+      "ema_a0.25_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.25,
+          "final": false
+        },
+        "val": [
+          2.805164510022274,
+          2.8102292666668673,
+          2.7966352565605765
+        ],
+        "median": 2.805164510022274,
+        "runs": [
+          {
+            "seconds": 0.9889004994183779,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 490,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 69.25843455935873
+          },
+          {
+            "seconds": 0.9585913997143507,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 412,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 62.303823571682535
+          },
+          {
+            "seconds": 1.008448000997305,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 457,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 69.87650352545461
+          }
+        ]
+      },
+      "ema_a0.25_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.25,
+          "final": true
+        },
+        "val": [
+          2.843482578058539,
+          2.8371706388664553,
+          2.8332709982118716
+        ],
+        "median": 2.8371706388664553,
+        "runs": [
+          {
+            "seconds": 0.9658978004008532,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 490,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 69.25843455935873
+          },
+          {
+            "seconds": 1.0027162991464138,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 412,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 62.303823571682535
+          },
+          {
+            "seconds": 1.0473548993468285,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.07736256118095841,
+            "revivals": 457,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 69.87650352545461
+          }
+        ]
+      },
+      "ema_a0.5_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.5,
+          "final": false
+        },
+        "val": [
+          2.81029092730233,
+          2.8114599044823088,
+          2.821810188905844
+        ],
+        "median": 2.8114599044823088,
+        "runs": [
+          {
+            "seconds": 1.3583117984235287,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 537,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 40.16149555614497
+          },
+          {
+            "seconds": 1.4626906998455524,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 466,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 43.548658191465435
+          },
+          {
+            "seconds": 1.5120304003357887,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 521,
+            "final_nonempty": 256,
+            "median_final_mass": 20.5,
+            "median_weight_ess": 50.71834751227212
+          }
+        ]
+      },
+      "ema_a0.5_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.5,
+          "final": true
+        },
+        "val": [
+          2.833815182439338,
+          2.827826090964001,
+          2.8362544470053677
+        ],
+        "median": 2.833815182439338,
+        "runs": [
+          {
+            "seconds": 1.329712999984622,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 537,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 40.16149555614497
+          },
+          {
+            "seconds": 1.2275421004742384,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 466,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 43.548658191465435
+          },
+          {
+            "seconds": 1.080902999266982,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.15472512236191682,
+            "revivals": 521,
+            "final_nonempty": 256,
+            "median_final_mass": 20.5,
+            "median_weight_ess": 50.71834751227212
+          }
+        ]
+      },
+      "ema_a1.0_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 1.0,
+          "final": false
+        },
+        "val": [
+          2.8008293454652726,
+          2.806870323058806,
+          2.8113184802601183
+        ],
+        "median": 2.806870323058806,
+        "runs": [
+          {
+            "seconds": 1.154687998816371,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 0.9951048996299505,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 0.9976170994341373,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "ema_a1.0_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 1.0,
+          "final": true
+        },
+        "val": [
+          2.835339878089884,
+          2.834205877286199,
+          2.8327638353401428
+        ],
+        "median": 2.834205877286199,
+        "runs": [
+          {
+            "seconds": 1.0938117001205683,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 1.0620898995548487,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 1.026570400223136,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "sculley_b128_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 128,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          3.0107508900252626,
+          2.9686070627369268,
+          2.9728315630143274
+        ],
+        "median": 2.9728315630143274,
+        "runs": [
+          {
+            "seconds": 2.285190399736166,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 252,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          },
+          {
+            "seconds": 2.1446551997214556,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 253,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          },
+          {
+            "seconds": 2.207675199955702,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 255,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          }
+        ]
+      },
+      "sculley_b128_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 128,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.7966460478665,
+          2.8128297361525534,
+          2.803971297581616
+        ],
+        "median": 2.803971297581616,
+        "runs": [
+          {
+            "seconds": 2.3519553001970053,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 1284,
+            "final_nonempty": 256,
+            "median_final_mass": 38.0,
+            "median_weight_ess": 112.6823083140232
+          },
+          {
+            "seconds": 2.284656001254916,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 1237,
+            "final_nonempty": 256,
+            "median_final_mass": 40.0,
+            "median_weight_ess": 116.42811125691841
+          },
+          {
+            "seconds": 2.2607615012675524,
+            "assignments": 35328,
+            "batch": 128,
+            "alpha0": 0.30945024472383365,
+            "revivals": 1247,
+            "final_nonempty": 256,
+            "median_final_mass": 40.0,
+            "median_weight_ess": 118.13757720579693
+          }
+        ]
+      },
+      "sculley_b512_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 512,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          2.9384998555372457,
+          2.9363196675349923,
+          2.903277928027905
+        ],
+        "median": 2.9363196675349923,
+        "runs": [
+          {
+            "seconds": 0.8684075009077787,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 254,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          },
+          {
+            "seconds": 0.763043599203229,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 253,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          },
+          {
+            "seconds": 0.7778511010110378,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 255,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 3.0000000002
+          }
+        ]
+      },
+      "sculley_b512_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 512,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.788572662380058,
+          2.8004784530838855,
+          2.7797365640750575
+        ],
+        "median": 2.788572662380058,
+        "runs": [
+          {
+            "seconds": 0.8080014996230602,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 553,
+            "final_nonempty": 256,
+            "median_final_mass": 34.0,
+            "median_weight_ess": 135.17678631057157
+          },
+          {
+            "seconds": 0.8786220997571945,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 469,
+            "final_nonempty": 256,
+            "median_final_mass": 26.0,
+            "median_weight_ess": 97.98609475369324
+          },
+          {
+            "seconds": 0.8000527992844582,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 533,
+            "final_nonempty": 256,
+            "median_final_mass": 31.0,
+            "median_weight_ess": 111.28723310628067
+          }
+        ]
+      },
+      "sculley_b2048_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 2048,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          2.892018099031098,
+          2.88923209787288,
+          2.8694958495298866
+        ],
+        "median": 2.88923209787288,
+        "runs": [
+          {
+            "seconds": 0.4028459992259741,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 251,
+            "median_final_mass": 2.0,
+            "median_weight_ess": 6.0000000002
+          },
+          {
+            "seconds": 0.38684380054473877,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 254,
+            "median_final_mass": 2.0,
+            "median_weight_ess": 6.0000000002
+          },
+          {
+            "seconds": 0.4232005998492241,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 0,
+            "final_nonempty": 255,
+            "median_final_mass": 2.0,
+            "median_weight_ess": 6.0000000002
+          }
+        ]
+      },
+      "sculley_b2048_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 2048,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.7889237242977556,
+          2.798261416568998,
+          2.7918097625174716
+        ],
+        "median": 2.7918097625174716,
+        "runs": [
+          {
+            "seconds": 0.40379250049591064,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 307,
+            "final_nonempty": 256,
+            "median_final_mass": 26.5,
+            "median_weight_ess": 122.56306840376931
+          },
+          {
+            "seconds": 0.46524900011718273,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 243,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 76.45083412004274
+          },
+          {
+            "seconds": 0.415021400898695,
+            "assignments": 35328,
+            "batch": 2048,
+            "alpha0": 0.30945024472383365,
+            "revivals": 257,
+            "final_nonempty": 254,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 74.81983431672248
+          }
+        ]
+      },
+      "ess_1": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 1
+        },
+        "val": [
+          2.8152546103790095,
+          2.8088671215106333,
+          2.8209798339972174
+        ],
+        "median": 2.8152546103790095,
+        "runs": [
+          {
+            "seconds": 1.4800742007791996,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 277,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 30.911108055657603
+          },
+          {
+            "seconds": 1.371611699461937,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 260,
+            "final_nonempty": 256,
+            "median_final_mass": 17.5,
+            "median_weight_ess": 27.12635055503998
+          },
+          {
+            "seconds": 1.4421251006424427,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 275,
+            "final_nonempty": 256,
+            "median_final_mass": 16.0,
+            "median_weight_ess": 25.691045124406088
+          }
+        ]
+      },
+      "ess_4": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 4
+        },
+        "val": [
+          2.7770205221470774,
+          2.777514267350946,
+          2.7751072245267676
+        ],
+        "median": 2.7770205221470774,
+        "runs": [
+          {
+            "seconds": 1.367171199992299,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 18,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 28.245345254787807
+          },
+          {
+            "seconds": 1.367340700700879,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 21,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 29.002259227350788
+          },
+          {
+            "seconds": 1.367816099897027,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 23,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 27.527325517575612
+          }
+        ]
+      },
+      "ess_16": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 16
+        },
+        "val": [
+          2.7266675091488097,
+          2.73017412078907,
+          2.725481608710754
+        ],
+        "median": 2.7266675091488097,
+        "runs": [
+          {
+            "seconds": 1.3489775992929935,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 29,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 35.22751441161266
+          },
+          {
+            "seconds": 1.377717200666666,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 20,
+            "final_nonempty": 256,
+            "median_final_mass": 23.5,
+            "median_weight_ess": 35.97952697801398
+          },
+          {
+            "seconds": 1.4178654998540878,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 33,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 35.854954489023136
+          }
+        ]
+      },
+      "ess_64": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 64
+        },
+        "val": [
+          2.7454046187807433,
+          2.7496297546228385,
+          2.7508516309347213
+        ],
+        "median": 2.7496297546228385,
+        "runs": [
+          {
+            "seconds": 1.3438763990998268,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 306,
+            "final_nonempty": 256,
+            "median_final_mass": 30.0,
+            "median_weight_ess": 45.54918007857921
+          },
+          {
+            "seconds": 1.2591130994260311,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 304,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 40.05114101777998
+          },
+          {
+            "seconds": 1.2933197002857924,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 281,
+            "final_nonempty": 256,
+            "median_final_mass": 26.5,
+            "median_weight_ess": 40.402022512927594
+          }
+        ]
+      },
+      "mass_1": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 1
+        },
+        "val": [
+          2.8176388368417515,
+          2.810650710634184,
+          2.8141920938878124
+        ],
+        "median": 2.8141920938878124,
+        "runs": [
+          {
+            "seconds": 1.3019210007041693,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 455,
+            "final_nonempty": 256,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 25.329131244335564
+          },
+          {
+            "seconds": 1.2979664001613855,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 438,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 31.190467151443002
+          },
+          {
+            "seconds": 1.2566796001046896,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 432,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 27.24916189809875
+          }
+        ]
+      },
+      "mass_4": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 4
+        },
+        "val": [
+          2.7865264646347883,
+          2.7803108698631163,
+          2.782792138715496
+        ],
+        "median": 2.782792138715496,
+        "runs": [
+          {
+            "seconds": 1.3213548995554447,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 206,
+            "final_nonempty": 256,
+            "median_final_mass": 14.0,
+            "median_weight_ess": 21.11063518375694
+          },
+          {
+            "seconds": 1.3211102988570929,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 187,
+            "final_nonempty": 256,
+            "median_final_mass": 14.0,
+            "median_weight_ess": 21.197740003718202
+          },
+          {
+            "seconds": 1.3751820996403694,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 185,
+            "final_nonempty": 256,
+            "median_final_mass": 14.0,
+            "median_weight_ess": 19.975050822401002
+          }
+        ]
+      },
+      "mass_16": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 16
+        },
+        "val": [
+          2.735651996390479,
+          2.738841437576785,
+          2.7366264078336746
+        ],
+        "median": 2.7366264078336746,
+        "runs": [
+          {
+            "seconds": 1.269258800894022,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 150,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 36.385766764698275
+          },
+          {
+            "seconds": 1.3233828991651535,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 136,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 36.21635117576003
+          },
+          {
+            "seconds": 1.3504111003130674,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 136,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 35.918802161138046
+          }
+        ]
+      },
+      "mass_64": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 64
+        },
+        "val": [
+          2.7449926081403535,
+          2.7460450262143747,
+          2.742901042683789
+        ],
+        "median": 2.7449926081403535,
+        "runs": [
+          {
+            "seconds": 1.5155504010617733,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 219,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 39.85800254117608
+          },
+          {
+            "seconds": 1.4636137001216412,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 205,
+            "final_nonempty": 255,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 41.864676933200315
+          },
+          {
+            "seconds": 1.3533406984061003,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 199,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 39.26834226534453
+          }
+        ]
+      },
+      "fixed_0.1": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.1
+        },
+        "val": [
+          2.790177684812882,
+          2.781227028887859,
+          2.7840953620544067
+        ],
+        "median": 2.7840953620544067,
+        "runs": [
+          {
+            "seconds": 1.41311189904809,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 602,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 34.161530146203816
+          },
+          {
+            "seconds": 1.2816282995045185,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 547,
+            "final_nonempty": 256,
+            "median_final_mass": 20.0,
+            "median_weight_ess": 32.07732309204259
+          },
+          {
+            "seconds": 1.2478823997080326,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 576,
+            "final_nonempty": 256,
+            "median_final_mass": 20.0,
+            "median_weight_ess": 35.36216991753528
+          }
+        ]
+      },
+      "fixed_0.3": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.3
+        },
+        "val": [
+          2.7441836879642763,
+          2.742446243096909,
+          2.7448218626402365
+        ],
+        "median": 2.7441836879642763,
+        "runs": [
+          {
+            "seconds": 1.241448100656271,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 387,
+            "final_nonempty": 256,
+            "median_final_mass": 22.5,
+            "median_weight_ess": 36.936194467737025
+          },
+          {
+            "seconds": 1.2411150000989437,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 387,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 38.38555850432218
+          },
+          {
+            "seconds": 1.2341976016759872,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 370,
+            "final_nonempty": 256,
+            "median_final_mass": 24.0,
+            "median_weight_ess": 37.02523943462491
+          }
+        ]
+      },
+      "fixed_0.5": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.5
+        },
+        "val": [
+          2.753850883366728,
+          2.752369258073703,
+          2.7571064318231864
+        ],
+        "median": 2.753850883366728,
+        "runs": [
+          {
+            "seconds": 1.2601011991500854,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 230,
+            "final_nonempty": 256,
+            "median_final_mass": 30.0,
+            "median_weight_ess": 46.71357988655838
+          },
+          {
+            "seconds": 1.259383998811245,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 218,
+            "final_nonempty": 256,
+            "median_final_mass": 30.5,
+            "median_weight_ess": 46.39444332647567
+          },
+          {
+            "seconds": 1.3395991008728743,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 199,
+            "final_nonempty": 256,
+            "median_final_mass": 26.0,
+            "median_weight_ess": 39.9179778357362
+          }
+        ]
+      },
+      "post_1": {
+        "config": {
+          "method": "ema",
+          "post_tau": 1
+        },
+        "val": [
+          2.823480123786256,
+          2.8165775943687277,
+          2.82099225501724
+        ],
+        "median": 2.82099225501724,
+        "runs": [
+          {
+            "seconds": 0.9204131998121738,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 0.9056151993572712,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 0.9595207013189793,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "post_4": {
+        "config": {
+          "method": "ema",
+          "post_tau": 4
+        },
+        "val": [
+          2.797395453925387,
+          2.7932070574082615,
+          2.7955356311657877
+        ],
+        "median": 2.7955356311657877,
+        "runs": [
+          {
+            "seconds": 0.9342705998569727,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 0.9056456014513969,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 0.8994752001017332,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "post_16": {
+        "config": {
+          "method": "ema",
+          "post_tau": 16
+        },
+        "val": [
+          2.759799634889272,
+          2.759843253897517,
+          2.75824058182952
+        ],
+        "median": 2.759799634889272,
+        "runs": [
+          {
+            "seconds": 0.9007252994924784,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 0.9245287999510765,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 0.9193417001515627,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      },
+      "post_64": {
+        "config": {
+          "method": "ema",
+          "post_tau": 64
+        },
+        "val": [
+          2.7895864340940624,
+          2.7906191613462954,
+          2.786526019445705
+        ],
+        "median": 2.7895864340940624,
+        "runs": [
+          {
+            "seconds": 0.9203229006379843,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 757,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 41.934539846656236
+          },
+          {
+            "seconds": 0.9062546007335186,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 705,
+            "final_nonempty": 255,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 36.49515119113742
+          },
+          {
+            "seconds": 0.9186794999986887,
+            "assignments": 35328,
+            "batch": 512,
+            "alpha0": 0.30945024472383365,
+            "revivals": 740,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 33.769073982794126
+          }
+        ]
+      }
+    },
+    "selected": {
+      "original": "original",
+      "tuned_ema": "ema_a0.125_f0",
+      "tuned_sculley": "sculley_b512_r1",
+      "adaptive": "ess_16",
+      "fixed": "fixed_0.3",
+      "posthoc": "post_16"
+    }
+  },
+  "5": {
+    "scores": {
+      "original": {
+        "config": {
+          "method": "ema"
+        },
+        "val": [
+          2.8412574615297843,
+          2.852211459165067,
+          2.8390066045388314
+        ],
+        "median": 2.8412574615297843,
+        "runs": [
+          {
+            "seconds": 0.9537637010216713,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9415052998811007,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9242180995643139,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "ema_a0.125_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.125,
+          "final": false
+        },
+        "val": [
+          2.8016043058065754,
+          2.814542842414694,
+          2.817401816579289
+        ],
+        "median": 2.814542842414694,
+        "runs": [
+          {
+            "seconds": 0.9241861011832952,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 377,
+            "final_nonempty": 256,
+            "median_final_mass": 26.0,
+            "median_weight_ess": 128.44104930877805
+          },
+          {
+            "seconds": 0.9050932992249727,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 309,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 113.80721009741293
+          },
+          {
+            "seconds": 0.9066534992307425,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 342,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 112.18503686107644
+          }
+        ]
+      },
+      "ema_a0.125_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.125,
+          "final": true
+        },
+        "val": [
+          2.846232246668694,
+          2.8475388039599303,
+          2.852470307863509
+        ],
+        "median": 2.8475388039599303,
+        "runs": [
+          {
+            "seconds": 0.9085588995367289,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 377,
+            "final_nonempty": 256,
+            "median_final_mass": 26.0,
+            "median_weight_ess": 128.44104930877805
+          },
+          {
+            "seconds": 0.9013675004243851,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 309,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 113.80721009741293
+          },
+          {
+            "seconds": 0.9111129008233547,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.0703430554748037,
+            "revivals": 342,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 112.18503686107644
+          }
+        ]
+      },
+      "ema_a0.25_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.25,
+          "final": false
+        },
+        "val": [
+          2.8128302516497423,
+          2.825799614907511,
+          2.824307639335075
+        ],
+        "median": 2.824307639335075,
+        "runs": [
+          {
+            "seconds": 0.8947170004248619,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 397,
+            "final_nonempty": 256,
+            "median_final_mass": 20.0,
+            "median_weight_ess": 79.25428463311533
+          },
+          {
+            "seconds": 0.8932320009917021,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 335,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 91.96693799953235
+          },
+          {
+            "seconds": 0.8925481010228395,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 358,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 83.05287873468608
+          }
+        ]
+      },
+      "ema_a0.25_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.25,
+          "final": true
+        },
+        "val": [
+          2.837435706055228,
+          2.8492991470111675,
+          2.846434811305531
+        ],
+        "median": 2.846434811305531,
+        "runs": [
+          {
+            "seconds": 0.9382366016507149,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 397,
+            "final_nonempty": 256,
+            "median_final_mass": 20.0,
+            "median_weight_ess": 79.25428463311533
+          },
+          {
+            "seconds": 0.9407804999500513,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 335,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 91.96693799953235
+          },
+          {
+            "seconds": 0.9195787999778986,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.1406861109496074,
+            "revivals": 358,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 83.05287873468608
+          }
+        ]
+      },
+      "ema_a0.5_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.5,
+          "final": false
+        },
+        "val": [
+          2.810158450795277,
+          2.815528259680996,
+          2.8150798857293533
+        ],
+        "median": 2.8150798857293533,
+        "runs": [
+          {
+            "seconds": 0.9346414003521204,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 474,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 59.804897283276986
+          },
+          {
+            "seconds": 0.9146634992212057,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 396,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 55.19308964040336
+          },
+          {
+            "seconds": 0.9093159008771181,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 431,
+            "final_nonempty": 256,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 51.77367326312615
+          }
+        ]
+      },
+      "ema_a0.5_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 0.5,
+          "final": true
+        },
+        "val": [
+          2.829121867754566,
+          2.8297155615046443,
+          2.828384729841139
+        ],
+        "median": 2.829121867754566,
+        "runs": [
+          {
+            "seconds": 0.9314470011740923,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 474,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 59.804897283276986
+          },
+          {
+            "seconds": 0.9075784012675285,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 396,
+            "final_nonempty": 256,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 55.19308964040336
+          },
+          {
+            "seconds": 0.9314530994743109,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.2813722218992148,
+            "revivals": 431,
+            "final_nonempty": 256,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 51.77367326312615
+          }
+        ]
+      },
+      "ema_a1.0_f0": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 1.0,
+          "final": false
+        },
+        "val": [
+          2.8063793413975877,
+          2.82564616084751,
+          2.8158084037164293
+        ],
+        "median": 2.8158084037164293,
+        "runs": [
+          {
+            "seconds": 0.9250434003770351,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9230825006961823,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9186827000230551,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "ema_a1.0_f1": {
+        "config": {
+          "method": "ema",
+          "alpha_mult": 1.0,
+          "final": true
+        },
+        "val": [
+          2.8412574615297843,
+          2.852211459165067,
+          2.8390066045388314
+        ],
+        "median": 2.8412574615297843,
+        "runs": [
+          {
+            "seconds": 0.9401542991399765,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9230086002498865,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9256611000746489,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "sculley_b256_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 256,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          2.9669925719771877,
+          2.932483411631662,
+          2.9270450062606326
+        ],
+        "median": 2.932483411631662,
+        "runs": [
+          {
+            "seconds": 1.710784699767828,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 247,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          },
+          {
+            "seconds": 1.6905393991619349,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 250,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          },
+          {
+            "seconds": 1.7517872992902994,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 242,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          }
+        ]
+      },
+      "sculley_b256_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 256,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.801323720384845,
+          2.801490847499687,
+          2.800866428766053
+        ],
+        "median": 2.801323720384845,
+        "runs": [
+          {
+            "seconds": 1.964316800236702,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 1086,
+            "final_nonempty": 256,
+            "median_final_mass": 38.5,
+            "median_weight_ess": 200.74689924260093
+          },
+          {
+            "seconds": 2.0375708993524313,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 1127,
+            "final_nonempty": 256,
+            "median_final_mass": 39.0,
+            "median_weight_ess": 194.28483695181188
+          },
+          {
+            "seconds": 1.9422338008880615,
+            "assignments": 56320,
+            "batch": 256,
+            "alpha0": 0.5627444437984296,
+            "revivals": 1109,
+            "final_nonempty": 256,
+            "median_final_mass": 40.0,
+            "median_weight_ess": 201.72713059877205
+          }
+        ]
+      },
+      "sculley_b1024_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 1024,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          2.9019445808126294,
+          2.9071140885283215,
+          2.8750724070374187
+        ],
+        "median": 2.9019445808126294,
+        "runs": [
+          {
+            "seconds": 0.7856302987784147,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 250,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          },
+          {
+            "seconds": 0.7365070004016161,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 251,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          },
+          {
+            "seconds": 0.7433617003262043,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 248,
+            "median_final_mass": 1.0,
+            "median_weight_ess": 5.0000000002
+          }
+        ]
+      },
+      "sculley_b1024_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 1024,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.795746925738389,
+          2.7974527268387477,
+          2.7954570628934743
+        ],
+        "median": 2.795746925738389,
+        "runs": [
+          {
+            "seconds": 0.7904179003089666,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 447,
+            "final_nonempty": 256,
+            "median_final_mass": 31.0,
+            "median_weight_ess": 180.26120852185744
+          },
+          {
+            "seconds": 0.7611315008252859,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 375,
+            "final_nonempty": 256,
+            "median_final_mass": 28.0,
+            "median_weight_ess": 161.23859683964437
+          },
+          {
+            "seconds": 0.7419443987309933,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 405,
+            "final_nonempty": 256,
+            "median_final_mass": 33.0,
+            "median_weight_ess": 181.75610652518333
+          }
+        ]
+      },
+      "sculley_b4096_r0": {
+        "config": {
+          "method": "sculley",
+          "batch": 4096,
+          "revival": false,
+          "final": false
+        },
+        "val": [
+          2.8673913074868227,
+          2.8645412104443384,
+          2.861419032204466
+        ],
+        "median": 2.8645412104443384,
+        "runs": [
+          {
+            "seconds": 0.5073693990707397,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 253,
+            "median_final_mass": 4.0,
+            "median_weight_ess": 18.000000000200004
+          },
+          {
+            "seconds": 0.49105540104210377,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 254,
+            "median_final_mass": 4.0,
+            "median_weight_ess": 20.000000000200004
+          },
+          {
+            "seconds": 0.49209820106625557,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 0,
+            "final_nonempty": 252,
+            "median_final_mass": 4.0,
+            "median_weight_ess": 19.000000000200004
+          }
+        ]
+      },
+      "sculley_b4096_r1": {
+        "config": {
+          "method": "sculley",
+          "batch": 4096,
+          "revival": true,
+          "final": false
+        },
+        "val": [
+          2.799622368598717,
+          2.8056368371652862,
+          2.800468830877293
+        ],
+        "median": 2.800468830877293,
+        "runs": [
+          {
+            "seconds": 0.525432700291276,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 189,
+            "final_nonempty": 248,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 127.649341883268
+          },
+          {
+            "seconds": 0.4923816993832588,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 172,
+            "final_nonempty": 250,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 145.96706720586724
+          },
+          {
+            "seconds": 0.5441062990576029,
+            "assignments": 56320,
+            "batch": 4096,
+            "alpha0": 0.5627444437984296,
+            "revivals": 192,
+            "final_nonempty": 250,
+            "median_final_mass": 24.5,
+            "median_weight_ess": 163.07937113470854
+          }
+        ]
+      },
+      "ess_1": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 1
+        },
+        "val": [
+          2.8084960859765506,
+          2.8073148885675763,
+          2.8198243886080783
+        ],
+        "median": 2.8084960859765506,
+        "runs": [
+          {
+            "seconds": 1.2083650007843971,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 319,
+            "final_nonempty": 256,
+            "median_final_mass": 16.0,
+            "median_weight_ess": 32.766096175369285
+          },
+          {
+            "seconds": 1.1868096999824047,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 267,
+            "final_nonempty": 256,
+            "median_final_mass": 15.0,
+            "median_weight_ess": 33.002166161844414
+          },
+          {
+            "seconds": 1.2032484002411366,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 290,
+            "final_nonempty": 256,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 34.045258779616404
+          }
+        ]
+      },
+      "ess_4": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 4
+        },
+        "val": [
+          2.782154257436875,
+          2.772738266555836,
+          2.774213577591284
+        ],
+        "median": 2.774213577591284,
+        "runs": [
+          {
+            "seconds": 1.5468945000320673,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 22,
+            "final_nonempty": 256,
+            "median_final_mass": 16.0,
+            "median_weight_ess": 32.41897018912934
+          },
+          {
+            "seconds": 1.5948923006653786,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 21,
+            "final_nonempty": 256,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 36.258572516315
+          },
+          {
+            "seconds": 1.2125739008188248,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 22,
+            "final_nonempty": 256,
+            "median_final_mass": 16.0,
+            "median_weight_ess": 32.22709250454132
+          }
+        ]
+      },
+      "ess_16": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 16
+        },
+        "val": [
+          2.7235187987179463,
+          2.728525335258268,
+          2.726676862721547
+        ],
+        "median": 2.726676862721547,
+        "runs": [
+          {
+            "seconds": 1.2347002997994423,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 20,
+            "final_nonempty": 256,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 43.95332919566363
+          },
+          {
+            "seconds": 1.49976209923625,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 14,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 46.104368959839974
+          },
+          {
+            "seconds": 1.4520165994763374,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 20,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 45.11912857800287
+          }
+        ]
+      },
+      "ess_64": {
+        "config": {
+          "method": "ema",
+          "reg": "ess",
+          "tau": 64
+        },
+        "val": [
+          2.7498587821877822,
+          2.7544069486067,
+          2.7497849668596572
+        ],
+        "median": 2.7498587821877822,
+        "runs": [
+          {
+            "seconds": 1.3197192996740341,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 343,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 56.280697492229486
+          },
+          {
+            "seconds": 1.260123299434781,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 330,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 51.87833231011987
+          },
+          {
+            "seconds": 1.1987388003617525,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 356,
+            "final_nonempty": 256,
+            "median_final_mass": 27.5,
+            "median_weight_ess": 57.805157307963704
+          }
+        ]
+      },
+      "mass_1": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 1
+        },
+        "val": [
+          2.816101348917268,
+          2.812781739314111,
+          2.8142829549265453
+        ],
+        "median": 2.8142829549265453,
+        "runs": [
+          {
+            "seconds": 1.2370491996407509,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 453,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 35.274081139798625
+          },
+          {
+            "seconds": 1.28237060084939,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 426,
+            "final_nonempty": 254,
+            "median_final_mass": 18.0,
+            "median_weight_ess": 37.64927380742956
+          },
+          {
+            "seconds": 1.2144390996545553,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 426,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 38.490727300599715
+          }
+        ]
+      },
+      "mass_4": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 4
+        },
+        "val": [
+          2.7796383733076806,
+          2.7821572805254204,
+          2.7777945700915274
+        ],
+        "median": 2.7796383733076806,
+        "runs": [
+          {
+            "seconds": 1.1781539991497993,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 179,
+            "final_nonempty": 256,
+            "median_final_mass": 13.0,
+            "median_weight_ess": 27.14593091448189
+          },
+          {
+            "seconds": 1.1976909004151821,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 171,
+            "final_nonempty": 256,
+            "median_final_mass": 15.0,
+            "median_weight_ess": 30.164032534712902
+          },
+          {
+            "seconds": 1.21903770044446,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 167,
+            "final_nonempty": 256,
+            "median_final_mass": 13.0,
+            "median_weight_ess": 26.338563684139174
+          }
+        ]
+      },
+      "mass_16": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 16
+        },
+        "val": [
+          2.7350426941293517,
+          2.734501600586633,
+          2.7308934265456783
+        ],
+        "median": 2.734501600586633,
+        "runs": [
+          {
+            "seconds": 1.1737633012235165,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 115,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 46.78714644409998
+          },
+          {
+            "seconds": 1.167085599154234,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 99,
+            "final_nonempty": 256,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 46.40168508661174
+          },
+          {
+            "seconds": 1.2433134000748396,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 99,
+            "final_nonempty": 256,
+            "median_final_mass": 22.0,
+            "median_weight_ess": 44.58593222338957
+          }
+        ]
+      },
+      "mass_64": {
+        "config": {
+          "method": "ema",
+          "reg": "mass",
+          "tau": 64
+        },
+        "val": [
+          2.744506324598419,
+          2.746502302137742,
+          2.7473830709579774
+        ],
+        "median": 2.746502302137742,
+        "runs": [
+          {
+            "seconds": 1.1818978004157543,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 220,
+            "final_nonempty": 250,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 55.14556277354973
+          },
+          {
+            "seconds": 1.2121120002120733,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 184,
+            "final_nonempty": 252,
+            "median_final_mass": 23.0,
+            "median_weight_ess": 50.53543515813215
+          },
+          {
+            "seconds": 1.1734071001410484,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 204,
+            "final_nonempty": 251,
+            "median_final_mass": 24.5,
+            "median_weight_ess": 52.622864592478095
+          }
+        ]
+      },
+      "fixed_0.1": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.1
+        },
+        "val": [
+          2.792028303155809,
+          2.781017217738083,
+          2.7837055902780548
+        ],
+        "median": 2.7837055902780548,
+        "runs": [
+          {
+            "seconds": 1.3206155002117157,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 623,
+            "final_nonempty": 256,
+            "median_final_mass": 19.0,
+            "median_weight_ess": 39.12894171866045
+          },
+          {
+            "seconds": 1.423684298992157,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 605,
+            "final_nonempty": 254,
+            "median_final_mass": 21.0,
+            "median_weight_ess": 47.11550514732974
+          },
+          {
+            "seconds": 1.2187727000564337,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 582,
+            "final_nonempty": 256,
+            "median_final_mass": 20.0,
+            "median_weight_ess": 44.3015584937244
+          }
+        ]
+      },
+      "fixed_0.3": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.3
+        },
+        "val": [
+          2.742857177793761,
+          2.7438660819616154,
+          2.739279633642527
+        ],
+        "median": 2.742857177793761,
+        "runs": [
+          {
+            "seconds": 1.260955099016428,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 385,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 49.842465919314535
+          },
+          {
+            "seconds": 1.237136598676443,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 383,
+            "final_nonempty": 256,
+            "median_final_mass": 25.0,
+            "median_weight_ess": 54.18380574566777
+          },
+          {
+            "seconds": 1.2307203002274036,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 394,
+            "final_nonempty": 256,
+            "median_final_mass": 26.5,
+            "median_weight_ess": 57.04605941556319
+          }
+        ]
+      },
+      "fixed_0.5": {
+        "config": {
+          "method": "ema",
+          "reg": "fixed",
+          "tau": 0.5
+        },
+        "val": [
+          2.751396106554923,
+          2.7528293463591655,
+          2.749648438354402
+        ],
+        "median": 2.751396106554923,
+        "runs": [
+          {
+            "seconds": 1.2568248007446527,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 225,
+            "final_nonempty": 256,
+            "median_final_mass": 29.0,
+            "median_weight_ess": 57.54371691956537
+          },
+          {
+            "seconds": 1.579781299456954,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 202,
+            "final_nonempty": 256,
+            "median_final_mass": 28.0,
+            "median_weight_ess": 58.02801268464924
+          },
+          {
+            "seconds": 1.7676931992173195,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 203,
+            "final_nonempty": 256,
+            "median_final_mass": 28.0,
+            "median_weight_ess": 57.77838162844387
+          }
+        ]
+      },
+      "post_1": {
+        "config": {
+          "method": "ema",
+          "post_tau": 1
+        },
+        "val": [
+          2.822727364830895,
+          2.833064356092116,
+          2.8215023764548754
+        ],
+        "median": 2.822727364830895,
+        "runs": [
+          {
+            "seconds": 1.1741728987544775,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 1.2386809010058641,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 1.2096243984997272,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "post_4": {
+        "config": {
+          "method": "ema",
+          "post_tau": 4
+        },
+        "val": [
+          2.797838368672747,
+          2.806479959759513,
+          2.794980723229391
+        ],
+        "median": 2.797838368672747,
+        "runs": [
+          {
+            "seconds": 1.046424800530076,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9282408002763987,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9202677998691797,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "post_16": {
+        "config": {
+          "method": "ema",
+          "post_tau": 16
+        },
+        "val": [
+          2.761222352908759,
+          2.769261734691416,
+          2.7623386214646137
+        ],
+        "median": 2.7623386214646137,
+        "runs": [
+          {
+            "seconds": 0.9817145001143217,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9766667988151312,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9258342999964952,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      },
+      "post_64": {
+        "config": {
+          "method": "ema",
+          "post_tau": 64
+        },
+        "val": [
+          2.7936396998015334,
+          2.8004982298909877,
+          2.7971672646868133
+        ],
+        "median": 2.7971672646868133,
+        "runs": [
+          {
+            "seconds": 0.9188900012522936,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 782,
+            "final_nonempty": 254,
+            "median_final_mass": 21.5,
+            "median_weight_ess": 45.219848923140745
+          },
+          {
+            "seconds": 0.9129728991538286,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 719,
+            "final_nonempty": 254,
+            "median_final_mass": 19.5,
+            "median_weight_ess": 42.17449310634211
+          },
+          {
+            "seconds": 0.9184303991496563,
+            "assignments": 56320,
+            "batch": 1024,
+            "alpha0": 0.5627444437984296,
+            "revivals": 729,
+            "final_nonempty": 254,
+            "median_final_mass": 17.0,
+            "median_weight_ess": 37.37602344181411
+          }
+        ]
+      }
+    },
+    "selected": {
+      "original": "original",
+      "tuned_ema": "ema_a0.125_f0",
+      "tuned_sculley": "sculley_b1024_r1",
+      "adaptive": "ess_16",
+      "fixed": "fixed_0.3",
+      "posthoc": "post_16"
+    }
+  }
+}

@@ -1,0 +1,8 @@
+L0.W2 344
+L0.Wk 992
+L0.Wo 128
+L0.Wq 992
+L0.b2 4
+State indices that remain fixed: [0 1 2 3]
+Active zeros (30x30): 12546 kept: 2460 other zeros: 10086
+Heads still certified after allowing writes to column 0: 0

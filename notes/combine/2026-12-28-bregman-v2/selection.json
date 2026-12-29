@@ -1,0 +1,98 @@
+{
+  "3": {
+    "original": {
+      "name": "original",
+      "config": {
+        "method": "ema"
+      }
+    },
+    "tuned_ema": {
+      "name": "ema_a0.125_f0",
+      "config": {
+        "method": "ema",
+        "alpha_mult": 0.125,
+        "final": false
+      }
+    },
+    "tuned_sculley": {
+      "name": "sculley_b512_r1",
+      "config": {
+        "method": "sculley",
+        "batch": 512,
+        "revival": true,
+        "final": false
+      }
+    },
+    "adaptive": {
+      "name": "ess_16",
+      "config": {
+        "method": "ema",
+        "reg": "ess",
+        "tau": 16
+      }
+    },
+    "fixed": {
+      "name": "fixed_0.3",
+      "config": {
+        "method": "ema",
+        "reg": "fixed",
+        "tau": 0.3
+      }
+    },
+    "posthoc": {
+      "name": "post_16",
+      "config": {
+        "method": "ema",
+        "post_tau": 16
+      }
+    }
+  },
+  "5": {
+    "original": {
+      "name": "original",
+      "config": {
+        "method": "ema"
+      }
+    },
+    "tuned_ema": {
+      "name": "ema_a0.125_f0",
+      "config": {
+        "method": "ema",
+        "alpha_mult": 0.125,
+        "final": false
+      }
+    },
+    "tuned_sculley": {
+      "name": "sculley_b1024_r1",
+      "config": {
+        "method": "sculley",
+        "batch": 1024,
+        "revival": true,
+        "final": false
+      }
+    },
+    "adaptive": {
+      "name": "ess_16",
+      "config": {
+        "method": "ema",
+        "reg": "ess",
+        "tau": 16
+      }
+    },
+    "fixed": {
+      "name": "fixed_0.3",
+      "config": {
+        "method": "ema",
+        "reg": "fixed",
+        "tau": 0.3
+      }
+    },
+    "posthoc": {
+      "name": "post_16",
+      "config": {
+        "method": "ema",
+        "post_tau": 16
+      }
+    }
+  }
+}

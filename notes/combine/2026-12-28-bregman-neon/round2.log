@@ -1,0 +1,173 @@
+
+========================================================================
+ROUND 2 SCOUT ABLATIONS & COMBINATIONS — BUDGET T=3 (k=256, seeds=[0, 1, 2])
+========================================================================
+[Anchor: Simple Fix C (m_in=30, m_post=30)] TrainKL=2.36138 | ValKL=2.71955+/-0.00232
+
+--- Scout 0: Universal Coding / Ecology (Post-hoc on Simple Fix C) ---
+  0a Backoff mix (alpha_mu=0.0, 1-a=p_cont): TrainKL=2.37484 | ValKL=2.71958+/-0.00213
+  0a Backoff mix (alpha_mu=0.5, 1-a=p_cont): TrainKL=2.36533 | ValKL=2.71514+/-0.00232
+  0a Backoff mix (alpha_mu=1.0, 1-a=p_cont): TrainKL=2.36138 | ValKL=2.71955+/-0.00232
+  0b Literal Binary MKN (break-point check):     TrainKL=2.42171 | ValKL=2.71937+/-0.00330
+  0b Continuous MKN (scale=0.5, m_ex= 0.0, mu): TrainKL=2.25098 | ValKL=2.74184+/-0.00219
+  0b Continuous MKN (scale=0.5, m_ex=15.0, mu): TrainKL=2.35000 | ValKL=2.71433+/-0.00230
+  0b Continuous MKN (scale=0.5, m_ex=30.0, mu): TrainKL=2.42051 | ValKL=2.72245+/-0.00208
+  0b Continuous MKN (scale=1.0, m_ex= 0.0, mu): TrainKL=2.33608 | ValKL=2.71455+/-0.00225
+  0b Continuous MKN (scale=1.0, m_ex=15.0, mu): TrainKL=2.43368 | ValKL=2.71993+/-0.00218
+  0b Continuous MKN (scale=1.0, m_ex=30.0, mu): TrainKL=2.49843 | ValKL=2.73548+/-0.00176
+  0c PYP diversity shrinkage (m=15.0, d_py=15.0): TrainKL=2.35941 | ValKL=2.72066+/-0.00208
+  0c PYP diversity shrinkage (m=10.0, d_py=25.0): TrainKL=2.37927 | ValKL=2.72542+/-0.00197
+  0c PYP diversity shrinkage (m= 5.0, d_py=35.0): TrainKL=2.39796 | ValKL=2.73152+/-0.00191
+  0c PYP diversity shrinkage (m= 0.0, d_py=35.0): TrainKL=2.37586 | ValKL=2.72887+/-0.00196
+  0d Hier-Graph Post-hoc (m_loc=20.0, m_g=15.0, tau=4.0): TrainKL=2.36737 | ValKL=2.69975+/-0.00193
+  0d Hier-Graph Post-hoc (m_loc=30.0, m_g=15.0, tau=4.0): TrainKL=2.39813 | ValKL=2.69879+/-0.00166
+  0d Hier-Graph Post-hoc (m_loc=40.0, m_g=15.0, tau=6.0): TrainKL=2.42427 | ValKL=2.69976+/-0.00133
+  0d Hier-Graph Post-hoc (m_loc=50.0, m_g=10.0, tau=6.0): TrainKL=2.43922 | ValKL=2.70421+/-0.00112
+  0d Hier-Graph Post-hoc (m_loc=60.0, m_g=10.0, tau=8.0): TrainKL=2.46156 | ValKL=2.70787+/-0.00097
+  0d Hier-Graph Post-hoc (m_loc=40.0, m_g=20.0, tau=3.0): TrainKL=2.43674 | ValKL=2.70314+/-0.00159
+  0e In-loop Hier-Graph e-means (m_loc=30, m_g=15): TrainKL=2.35597 | ValKL=2.68750+/-0.00102
+  0e In-loop Hier-Graph e-means (m_loc=50, m_g=15): TrainKL=2.41038 | ValKL=2.69238+/-0.00236
+
+--- Scout 1: Semi-Discrete OT / Double-Bounded Entropic OT ---
+  1a Online OT e-means (eta=0.05, m_lo=26) + EB: TrainKL=2.33955 | ValKL=2.72585+/-0.00254 | minN=13.7
+  1a Online OT e-means (eta=0.15, m_lo=26) + EB: TrainKL=2.74664 | ValKL=2.88410+/-0.00854 | minN=0.0
+  1a Online OT e-means (eta=0.15, m_lo=35) + EB: TrainKL=2.78539 | ValKL=2.91635+/-0.03418 | minN=0.0
+  1b Hard Full-Pass   + EB(30): TrainKL=2.43736 | ValKL=2.77336+/-0.00072
+  1b DB-OT(eps=0.10,lo=26) + EB(30): TrainKL=2.43570 | ValKL=2.77306+/-0.00054
+  1b DB-OT(eps=0.05,lo=26) + EB(30): TrainKL=2.43047 | ValKL=2.77322+/-0.00092
+  1b DB-OT(eps=0.10,lo=35) + EB(30): TrainKL=2.42892 | ValKL=2.77443+/-0.00051
+
+--- Scout 2: Top-r Finite-Beta Soft Assignment (Random Init) & PDDP ---
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.60773 | ValKL=2.72810+/-0.00220 | revs=0.0
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p=15.0): TrainKL=2.66795 | ValKL=2.75758+/-0.00148 | revs=0.0
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p=30.0): TrainKL=2.72243 | ValKL=2.79652+/-0.00107 | revs=0.0
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.46266 | ValKL=2.68211+/-0.00147 | revs=0.0
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p=15.0): TrainKL=2.53013 | ValKL=2.69694+/-0.00200 | revs=0.0
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p=30.0): TrainKL=2.59132 | ValKL=2.73047+/-0.00182 | revs=0.0
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.23421 | ValKL=2.70169+/-0.00178 | revs=0.0
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p=15.0): TrainKL=2.31185 | ValKL=2.67133+/-0.00180 | revs=0.0
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p=30.0): TrainKL=2.38417 | ValKL=2.68582+/-0.00170 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.18618 | ValKL=2.78702+/-0.00538 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p=15.0): TrainKL=2.26291 | ValKL=2.70471+/-0.00203 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p=30.0): TrainKL=2.33681 | ValKL=2.70299+/-0.00174 | revs=0.0
+  2a-ablate Soft train + HARD last-pass (beta=12.0, m_p=30): TrainKL=2.30756 | ValKL=2.70255+/-0.00223
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p= 0.0): TrainKL=2.49428 | ValKL=2.69524+/-0.00175
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p=15.0): TrainKL=2.56206 | ValKL=2.71706+/-0.00160
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p=30.0): TrainKL=2.62002 | ValKL=2.74994+/-0.00128
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p= 0.0): TrainKL=2.32876 | ValKL=2.71303+/-0.00059
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p=15.0): TrainKL=2.40143 | ValKL=2.70319+/-0.00125
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p=30.0): TrainKL=2.46651 | ValKL=2.72155+/-0.00105
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p= 0.0): TrainKL=2.25114 | ValKL=2.79427+/-0.00230
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p=15.0): TrainKL=2.32381 | ValKL=2.73568+/-0.00124
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p=30.0): TrainKL=2.39421 | ValKL=2.73686+/-0.00128
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p= 0.0): TrainKL=2.25702 | ValKL=2.84107+/-0.00304
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p=15.0): TrainKL=2.32759 | ValKL=2.76183+/-0.00129
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p=30.0): TrainKL=2.39844 | ValKL=2.75645+/-0.00128
+  2c PDDP init alone (cost=0.28 pass) + EB(25): TrainKL=2.41020 | ValKL=2.77808+/-0.00328
+  2c PDDP + Soft e-means (tot=2.99<=T, beta=12.0, m_p=15): TrainKL=2.35416 | ValKL=2.68317+/-0.00298
+
+--- Enabling Combinations (Random Init, strictly <= T passes) ---
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=30,mg=10,t=6): TrainKL=2.38470 | ValKL=2.65852+/-0.00166
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=50,mg=10,t=6): TrainKL=2.43160 | ValKL=2.66623+/-0.00153
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=40,mg=15,t=4): TrainKL=2.42725 | ValKL=2.66797+/-0.00166
+  Combo B: FullPass SoftEM(beta=4.0) + HierGraph(ml=30,mg=10): TrainKL=2.60273 | ValKL=2.72506+/-0.00066
+  Combo B: FullPass SoftEM(beta=4.0) + HierGraph(ml=50,mg=10): TrainKL=2.62965 | ValKL=2.73663+/-0.00040
+  Combo C1: FullPass SoftEM(beta=4.0) + DB-OT + EB(0): TrainKL=2.49455 | ValKL=2.69518+/-0.00165
+  Combo C2: FullPass SoftEM(beta=4.0) + DB-OT + HierGraph: TrainKL=2.61738 | ValKL=2.73101+/-0.00057
+  Combo D: Soft e-means + InLoop/Post HierGraph: TrainKL=2.48555 | ValKL=2.68539+/-0.00122
+
+--- Residual Diagnostic: Best Soft e-means (beta=12.0, m_p=15, T=3, seed=0) ---
+Train clusters: active=256/256, k_eff=233.6, size q[0,10,25,50,75,90,100]=[10, 25, 31, 43, 58, 77, 106]
+Val clusters:   active=248/256, k_eff=198.7, val_in_empty_train=0
+By train cluster size bucket:
+      Bucket #Clust  TrPts  VaPts     TrKL     VaKL      Gap  %VaErr
+        1-10      1     10      0   0.9269      nan      nan    0.0%
+       11-25     27    573     54   2.2837   2.8272   0.5435    3.8%
+       26-50    143   5332    609   2.3614   2.8114   0.4500   42.7%
+      51-100     79   5390    749   2.2841   2.5898   0.3058   48.4%
+     101-250      6    615     88   2.1808   2.3236   0.1428    5.1%
+Coordinate-wise Val KL decomposition (sum across 2000 features):
+  Total=2.6727 | Present-in-doc & Unseen-in-cluster(df=0)=0.5237 ( 19.6%) | df=1..2=0.5849 ( 21.9%) | df>=3=0.9096 ( 34.0%) | Absent-in-doc=0.6545 ( 24.5%)
+By vocab freq rank: top200=0.8471 (31.7%), mid200-800=0.9645 (36.1%), tail800-2000=0.8610 (32.2%)
+Val KL by doc nnz quartile: Q1(nnz 7-16): 3.1887 | Q2(nnz 16-26): 2.8841 | Q3(nnz 26-42): 2.5954 | Q4(nnz 42-765): 2.0563
+Centroid geometry: NN-KL q[10,50,90]=[0.2115, 0.4107, 0.6336], frac(NN-KL<0.05)=0.000, KL(C||mu) q[10,50,90]=[0.3333, 0.5308, 0.7064]
+Fixed-assign shrinkage heterogeneity (on C_part): best_global_lam=0.40 -> ValKL=2.7261 | oracle_per_cluster_lam -> ValKL=2.7108 (spread q[10,50,90]=[0.2, 0.4, 0.65])
+
+========================================================================
+ROUND 2 SCOUT ABLATIONS & COMBINATIONS — BUDGET T=5 (k=256, seeds=[0, 1, 2])
+========================================================================
+[Anchor: Simple Fix C (m_in=60, m_post=30)] TrainKL=2.37512 | ValKL=2.72127+/-0.00426
+
+--- Scout 0: Universal Coding / Ecology (Post-hoc on Simple Fix C) ---
+  0a Backoff mix (alpha_mu=0.0, 1-a=p_cont): TrainKL=2.38833 | ValKL=2.72117+/-0.00378
+  0a Backoff mix (alpha_mu=0.5, 1-a=p_cont): TrainKL=2.37863 | ValKL=2.71637+/-0.00404
+  0a Backoff mix (alpha_mu=1.0, 1-a=p_cont): TrainKL=2.37512 | ValKL=2.72127+/-0.00426
+  0b Literal Binary MKN (break-point check):     TrainKL=2.41943 | ValKL=2.71297+/-0.00449
+  0b Continuous MKN (scale=0.5, m_ex= 0.0, mu): TrainKL=2.26775 | ValKL=2.74265+/-0.00582
+  0b Continuous MKN (scale=0.5, m_ex=15.0, mu): TrainKL=2.36202 | ValKL=2.71483+/-0.00456
+  0b Continuous MKN (scale=0.5, m_ex=30.0, mu): TrainKL=2.42877 | ValKL=2.72385+/-0.00427
+  0b Continuous MKN (scale=1.0, m_ex= 0.0, mu): TrainKL=2.34292 | ValKL=2.71514+/-0.00477
+  0b Continuous MKN (scale=1.0, m_ex=15.0, mu): TrainKL=2.43770 | ValKL=2.72012+/-0.00457
+  0b Continuous MKN (scale=1.0, m_ex=30.0, mu): TrainKL=2.49976 | ValKL=2.73618+/-0.00418
+  0c PYP diversity shrinkage (m=15.0, d_py=15.0): TrainKL=2.37562 | ValKL=2.72280+/-0.00419
+  0c PYP diversity shrinkage (m=10.0, d_py=25.0): TrainKL=2.39568 | ValKL=2.72826+/-0.00401
+  0c PYP diversity shrinkage (m= 5.0, d_py=35.0): TrainKL=2.41442 | ValKL=2.73508+/-0.00376
+  0c PYP diversity shrinkage (m= 0.0, d_py=35.0): TrainKL=2.39269 | ValKL=2.73207+/-0.00393
+  0d Hier-Graph Post-hoc (m_loc=20.0, m_g=15.0, tau=4.0): TrainKL=2.37774 | ValKL=2.70088+/-0.00389
+  0d Hier-Graph Post-hoc (m_loc=30.0, m_g=15.0, tau=4.0): TrainKL=2.40611 | ValKL=2.70019+/-0.00368
+  0d Hier-Graph Post-hoc (m_loc=40.0, m_g=15.0, tau=6.0): TrainKL=2.43024 | ValKL=2.70162+/-0.00342
+  0d Hier-Graph Post-hoc (m_loc=50.0, m_g=10.0, tau=6.0): TrainKL=2.44090 | ValKL=2.69958+/-0.00436
+  0d Hier-Graph Post-hoc (m_loc=60.0, m_g=10.0, tau=8.0): TrainKL=2.46104 | ValKL=2.70299+/-0.00378
+  0d Hier-Graph Post-hoc (m_loc=40.0, m_g=20.0, tau=3.0): TrainKL=2.44548 | ValKL=2.70880+/-0.00286
+  0e In-loop Hier-Graph e-means (m_loc=30, m_g=15): TrainKL=2.36567 | ValKL=2.69243+/-0.00106
+  0e In-loop Hier-Graph e-means (m_loc=50, m_g=15): TrainKL=2.42130 | ValKL=2.69578+/-0.00311
+
+--- Scout 1: Semi-Discrete OT / Double-Bounded Entropic OT ---
+  1a Online OT e-means (eta=0.05, m_lo=26) + EB: TrainKL=2.50149 | ValKL=2.78048+/-0.00618 | minN=0.0
+  1a Online OT e-means (eta=0.15, m_lo=26) + EB: TrainKL=2.97691 | ValKL=3.02489+/-0.00895 | minN=0.0
+  1a Online OT e-means (eta=0.15, m_lo=35) + EB: TrainKL=3.02590 | ValKL=3.06509+/-0.02782 | minN=0.0
+  1b Hard Full-Pass   + EB(30): TrainKL=2.43331 | ValKL=2.77073+/-0.00048
+  1b DB-OT(eps=0.10,lo=26) + EB(30): TrainKL=2.43174 | ValKL=2.77067+/-0.00021
+  1b DB-OT(eps=0.05,lo=26) + EB(30): TrainKL=2.42733 | ValKL=2.77133+/-0.00164
+  1b DB-OT(eps=0.10,lo=35) + EB(30): TrainKL=2.42579 | ValKL=2.77237+/-0.00061
+
+--- Scout 2: Top-r Finite-Beta Soft Assignment (Random Init) & PDDP ---
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.60931 | ValKL=2.72976+/-0.00023 | revs=0.0
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p=15.0): TrainKL=2.66987 | ValKL=2.75878+/-0.00073 | revs=0.0
+  2a Soft e-means (beta= 3.0, r=16, m_in=20, m_p=30.0): TrainKL=2.72547 | ValKL=2.79873+/-0.00072 | revs=0.0
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.43652 | ValKL=2.68764+/-0.00163 | revs=0.3
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p=15.0): TrainKL=2.50530 | ValKL=2.69635+/-0.00229 | revs=0.3
+  2a Soft e-means (beta= 6.0, r=16, m_in=20, m_p=30.0): TrainKL=2.56915 | ValKL=2.72844+/-0.00235 | revs=0.3
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.20468 | ValKL=2.73033+/-0.00332 | revs=0.0
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p=15.0): TrainKL=2.28131 | ValKL=2.68071+/-0.00213 | revs=0.0
+  2a Soft e-means (beta=12.0, r=16, m_in=20, m_p=30.0): TrainKL=2.35624 | ValKL=2.69034+/-0.00159 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p= 0.0): TrainKL=2.18514 | ValKL=2.80681+/-0.00483 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p=15.0): TrainKL=2.25840 | ValKL=2.71082+/-0.00235 | revs=0.0
+  2a Soft e-means (beta=25.0, r=16, m_in=20, m_p=30.0): TrainKL=2.33332 | ValKL=2.70625+/-0.00223 | revs=0.0
+  2a-ablate Soft train + HARD last-pass (beta=12.0, m_p=30): TrainKL=2.31004 | ValKL=2.70233+/-0.00191
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p= 0.0): TrainKL=2.47172 | ValKL=2.69054+/-0.00117
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p=15.0): TrainKL=2.54054 | ValKL=2.70938+/-0.00077
+  2b Full-Pass Soft EM (beta= 4.0, r=16, m_p=30.0): TrainKL=2.60121 | ValKL=2.74261+/-0.00067
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p= 0.0): TrainKL=2.25970 | ValKL=2.72739+/-0.00253
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p=15.0): TrainKL=2.33502 | ValKL=2.70132+/-0.00130
+  2b Full-Pass Soft EM (beta= 8.0, r=16, m_p=30.0): TrainKL=2.40516 | ValKL=2.71400+/-0.00130
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p= 0.0): TrainKL=2.21846 | ValKL=2.81955+/-0.00280
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p=15.0): TrainKL=2.29048 | ValKL=2.74109+/-0.00164
+  2b Full-Pass Soft EM (beta=15.0, r=16, m_p=30.0): TrainKL=2.36339 | ValKL=2.73672+/-0.00141
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p= 0.0): TrainKL=2.24648 | ValKL=2.84608+/-0.00270
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p=15.0): TrainKL=2.31677 | ValKL=2.76088+/-0.00100
+  2b Full-Pass Soft EM (beta=30.0, r=16, m_p=30.0): TrainKL=2.38829 | ValKL=2.75408+/-0.00106
+  2c PDDP init alone (cost=0.28 pass) + EB(25): TrainKL=2.41020 | ValKL=2.77808+/-0.00328
+  2c PDDP + Soft e-means (tot=4.92<=T, beta=12.0, m_p=15): TrainKL=2.29800 | ValKL=2.68635+/-0.00329
+
+--- Enabling Combinations (Random Init, strictly <= T passes) ---
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=30,mg=10,t=6): TrainKL=2.36073 | ValKL=2.65990+/-0.00119
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=50,mg=10,t=6): TrainKL=2.41236 | ValKL=2.66682+/-0.00098
+  Combo A: Soft e-means(beta=12.0) + HierGraph(ml=40,mg=15,t=4): TrainKL=2.40552 | ValKL=2.66857+/-0.00095
+  Combo B: FullPass SoftEM(beta=4.0) + HierGraph(ml=30,mg=10): TrainKL=2.58147 | ValKL=2.71599+/-0.00027
+  Combo B: FullPass SoftEM(beta=4.0) + HierGraph(ml=50,mg=10): TrainKL=2.60877 | ValKL=2.72688+/-0.00009
+  Combo C1: FullPass SoftEM(beta=4.0) + DB-OT + EB(0): TrainKL=2.47204 | ValKL=2.69055+/-0.00102
+  Combo C2: FullPass SoftEM(beta=4.0) + DB-OT + HierGraph: TrainKL=2.59654 | ValKL=2.72167+/-0.00026
+  Combo D: Soft e-means + InLoop/Post HierGraph: TrainKL=2.46283 | ValKL=2.68051+/-0.00187
+
+Total runtime: 400.01s

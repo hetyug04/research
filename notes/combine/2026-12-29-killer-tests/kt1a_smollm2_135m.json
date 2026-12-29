@@ -1,0 +1,737 @@
+{
+  "test": "killer_test_1a_smollm2_135m",
+  "source_log": "kt1_kv_eviction.log",
+  "model_id": "HuggingFaceTB/SmolLM2-135M",
+  "gpu": "Tesla T4",
+  "seq_len": 1028,
+  "n_lm_passages": 32,
+  "n_ret_haystacks": 48,
+  "n_ret_queries": 192,
+  "identity_sanity": {
+    "max_abs_diff": 0.000202,
+    "kl_1e3": 0.0,
+    "agree_pct": 100.0
+  },
+  "full_cache_ref": {
+    "ret_recall_pct": 88.0,
+    "ret_prob": 0.68,
+    "depth_range": [
+      0.02,
+      0.78
+    ]
+  },
+  "results": {
+    "8": {
+      "Uniform + topk": {
+        "lm_kl_mean": 128.1,
+        "lm_kl_median": 100.2,
+        "lm_kl_p95": 224.1,
+        "ret_recall_pct": 8.9,
+        "ret_recall_ci95_haystack": [
+          5.7,
+          12.5
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.014,
+        "ms_per_block": 24.0
+      },
+      "Uniform + DPP": {
+        "lm_kl_mean": 122.2,
+        "lm_kl_median": 95.9,
+        "lm_kl_p95": 208.6,
+        "ret_recall_pct": 11.5,
+        "ret_recall_ci95_haystack": [
+          7.8,
+          15.1
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.021,
+        "ms_per_block": 27.4
+      },
+      "AdaKV_BlockL1 + topk": {
+        "lm_kl_mean": 128.5,
+        "lm_kl_median": 102.5,
+        "lm_kl_p95": 216.1,
+        "ret_recall_pct": 10.4,
+        "ret_recall_ci95_haystack": [
+          6.2,
+          15.1
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.021,
+        "ms_per_block": 25.1
+      },
+      "AdaKV_FullCtx + topk": {
+        "lm_kl_mean": 138.8,
+        "lm_kl_median": 108.5,
+        "lm_kl_p95": 254.4,
+        "ret_recall_pct": 9.4,
+        "ret_recall_ci95_haystack": [
+          5.7,
+          13.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.02,
+        "ms_per_block": 25.6
+      },
+      "AdaKV_FullCtx + DPP": {
+        "lm_kl_mean": 132.8,
+        "lm_kl_median": 102.0,
+        "lm_kl_p95": 250.1,
+        "ret_recall_pct": 8.9,
+        "ret_recall_ci95_haystack": [
+          5.2,
+          12.5
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.017,
+        "ms_per_block": 27.8
+      },
+      "AdaKV_SqrtMass + topk": {
+        "lm_kl_mean": 133.1,
+        "lm_kl_median": 110.8,
+        "lm_kl_p95": 235.0,
+        "ret_recall_pct": 8.9,
+        "ret_recall_ci95_haystack": [
+          5.2,
+          13.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.02,
+        "ms_per_block": 25.2
+      },
+      "AdaKV_SqrtMass + DPP": {
+        "lm_kl_mean": 125.4,
+        "lm_kl_median": 96.0,
+        "lm_kl_p95": 225.0,
+        "ret_recall_pct": 11.5,
+        "ret_recall_ci95_haystack": [
+          7.3,
+          16.1
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.02,
+        "ms_per_block": 27.9
+      },
+      "SpectralTail + topk": {
+        "lm_kl_mean": 76.8,
+        "lm_kl_median": 61.7,
+        "lm_kl_p95": 115.6,
+        "ret_recall_pct": 43.8,
+        "ret_recall_ci95_haystack": [
+          37.5,
+          50.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.217,
+        "ms_per_block": 45.4
+      },
+      "SpectralTail + DPP": {
+        "lm_kl_mean": 65.6,
+        "lm_kl_median": 56.7,
+        "lm_kl_p95": 91.5,
+        "ret_recall_pct": 54.7,
+        "ret_recall_ci95_haystack": [
+          47.4,
+          62.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.263,
+        "ms_per_block": 45.5
+      },
+      "AdaKV_PureAttn": {
+        "lm_kl_mean": 132.4,
+        "lm_kl_median": 106.4,
+        "lm_kl_p95": 258.0,
+        "ret_recall_pct": 0.0,
+        "ret_recall_ci95_haystack": [
+          0.0,
+          0.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.003,
+        "ms_per_block": 11.8
+      },
+      "ExpectedAttn_Unif": {
+        "lm_kl_mean": 127.2,
+        "lm_kl_median": 91.9,
+        "lm_kl_p95": 252.6,
+        "ret_recall_pct": 10.9,
+        "ret_recall_ci95_haystack": [
+          7.3,
+          14.6
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.02,
+        "ms_per_block": 20.8
+      },
+      "ExpectedAttn_AdaKV": {
+        "lm_kl_mean": 143.7,
+        "lm_kl_median": 116.0,
+        "lm_kl_p95": 269.9,
+        "ret_recall_pct": 2.6,
+        "ret_recall_ci95_haystack": [
+          0.5,
+          4.7
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.004,
+        "ms_per_block": 20.9
+      },
+      "RawGlobal_Read_BugCtrl": {
+        "lm_kl_mean": 112.8,
+        "lm_kl_median": 86.7,
+        "lm_kl_p95": 220.2,
+        "ret_recall_pct": 3.1,
+        "ret_recall_ci95_haystack": [
+          1.0,
+          5.7
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.009,
+        "ms_per_block": 26.1
+      }
+    },
+    "16": {
+      "Uniform + topk": {
+        "lm_kl_mean": 164.9,
+        "lm_kl_median": 133.9,
+        "lm_kl_p95": 272.3,
+        "ret_recall_pct": 4.7,
+        "ret_recall_ci95_haystack": [
+          2.1,
+          7.8
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.009,
+        "ms_per_block": 24.4
+      },
+      "Uniform + DPP": {
+        "lm_kl_mean": 160.5,
+        "lm_kl_median": 131.2,
+        "lm_kl_p95": 267.4,
+        "ret_recall_pct": 4.2,
+        "ret_recall_ci95_haystack": [
+          1.6,
+          6.8
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.008,
+        "ms_per_block": 24.6
+      },
+      "AdaKV_BlockL1 + topk": {
+        "lm_kl_mean": 161.3,
+        "lm_kl_median": 127.8,
+        "lm_kl_p95": 269.3,
+        "ret_recall_pct": 7.8,
+        "ret_recall_ci95_haystack": [
+          4.2,
+          12.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.011,
+        "ms_per_block": 25.8
+      },
+      "AdaKV_FullCtx + topk": {
+        "lm_kl_mean": 173.0,
+        "lm_kl_median": 136.3,
+        "lm_kl_p95": 296.9,
+        "ret_recall_pct": 5.2,
+        "ret_recall_ci95_haystack": [
+          2.6,
+          8.3
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.008,
+        "ms_per_block": 24.4
+      },
+      "AdaKV_FullCtx + DPP": {
+        "lm_kl_mean": 168.9,
+        "lm_kl_median": 132.8,
+        "lm_kl_p95": 296.6,
+        "ret_recall_pct": 4.2,
+        "ret_recall_ci95_haystack": [
+          1.6,
+          6.8
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.007,
+        "ms_per_block": 26.4
+      },
+      "AdaKV_SqrtMass + topk": {
+        "lm_kl_mean": 164.1,
+        "lm_kl_median": 127.7,
+        "lm_kl_p95": 279.6,
+        "ret_recall_pct": 6.8,
+        "ret_recall_ci95_haystack": [
+          3.1,
+          10.9
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.013,
+        "ms_per_block": 25.7
+      },
+      "AdaKV_SqrtMass + DPP": {
+        "lm_kl_mean": 160.4,
+        "lm_kl_median": 125.9,
+        "lm_kl_p95": 277.6,
+        "ret_recall_pct": 6.8,
+        "ret_recall_ci95_haystack": [
+          3.6,
+          9.9
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.013,
+        "ms_per_block": 26.0
+      },
+      "SpectralTail + topk": {
+        "lm_kl_mean": 119.3,
+        "lm_kl_median": 95.9,
+        "lm_kl_p95": 179.7,
+        "ret_recall_pct": 22.9,
+        "ret_recall_ci95_haystack": [
+          17.7,
+          28.6
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.078,
+        "ms_per_block": 44.6
+      },
+      "SpectralTail + DPP": {
+        "lm_kl_mean": 112.5,
+        "lm_kl_median": 88.3,
+        "lm_kl_p95": 175.9,
+        "ret_recall_pct": 22.9,
+        "ret_recall_ci95_haystack": [
+          17.7,
+          28.1
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.086,
+        "ms_per_block": 45.6
+      },
+      "AdaKV_PureAttn": {
+        "lm_kl_mean": 163.2,
+        "lm_kl_median": 125.8,
+        "lm_kl_p95": 302.3,
+        "ret_recall_pct": 0.0,
+        "ret_recall_ci95_haystack": [
+          0.0,
+          0.0
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.001,
+        "ms_per_block": 10.9
+      },
+      "ExpectedAttn_Unif": {
+        "lm_kl_mean": 162.1,
+        "lm_kl_median": 126.0,
+        "lm_kl_p95": 294.3,
+        "ret_recall_pct": 0.5,
+        "ret_recall_ci95_haystack": [
+          0.0,
+          1.6
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.002,
+        "ms_per_block": 20.7
+      },
+      "ExpectedAttn_AdaKV": {
+        "lm_kl_mean": 168.3,
+        "lm_kl_median": 138.0,
+        "lm_kl_p95": 300.3,
+        "ret_recall_pct": 1.6,
+        "ret_recall_ci95_haystack": [
+          0.0,
+          3.6
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.002,
+        "ms_per_block": 20.8
+      },
+      "RawGlobal_Read_BugCtrl": {
+        "lm_kl_mean": 138.8,
+        "lm_kl_median": 114.8,
+        "lm_kl_p95": 250.8,
+        "ret_recall_pct": 1.0,
+        "ret_recall_ci95_haystack": [
+          0.0,
+          2.6
+        ],
+        "ret_recall_min_pct": 0.0,
+        "ret_prob_mean": 0.003,
+        "ms_per_block": 24.3
+      }
+    }
+  },
+  "paired_contrasts": {
+    "8": {
+      "Spectral vs TRUE AdaKV_FullCtx (both DPP)": {
+        "kl_delta": -67.2,
+        "kl_delta_ci95": [
+          -93.3,
+          -47.9
+        ],
+        "kl_rel_pct": -50.6,
+        "ret_delta_pp": 45.8,
+        "ret_delta_ci95_pp": [
+          38.0,
+          53.6
+        ]
+      },
+      "Spectral vs TRUE AdaKV_FullCtx (both topk)": {
+        "kl_delta": -62.0,
+        "kl_delta_ci95": [
+          -83.5,
+          -45.0
+        ],
+        "kl_rel_pct": -44.7,
+        "ret_delta_pp": 34.4,
+        "ret_delta_ci95_pp": [
+          28.1,
+          40.6
+        ]
+      },
+      "Spectral vs AdaKV_SqrtMass (both DPP)": {
+        "kl_delta": -59.8,
+        "kl_delta_ci95": [
+          -82.7,
+          -42.8
+        ],
+        "kl_rel_pct": -47.7,
+        "ret_delta_pp": 43.2,
+        "ret_delta_ci95_pp": [
+          35.9,
+          51.0
+        ]
+      },
+      "Spectral vs AdaKV_SqrtMass (both topk)": {
+        "kl_delta": -56.3,
+        "kl_delta_ci95": [
+          -75.2,
+          -41.6
+        ],
+        "kl_rel_pct": -42.3,
+        "ret_delta_pp": 34.9,
+        "ret_delta_ci95_pp": [
+          27.6,
+          41.7
+        ]
+      },
+      "DPP vs topk (under TRUE AdaKV_FullCtx)": {
+        "kl_delta": -6.0,
+        "kl_delta_ci95": [
+          -9.2,
+          -3.4
+        ],
+        "kl_rel_pct": -4.3,
+        "ret_delta_pp": -0.5,
+        "ret_delta_ci95_pp": [
+          -3.6,
+          2.6
+        ]
+      },
+      "DPP vs topk (under AdaKV_SqrtMass)": {
+        "kl_delta": -7.7,
+        "kl_delta_ci95": [
+          -11.2,
+          -4.7
+        ],
+        "kl_rel_pct": -5.8,
+        "ret_delta_pp": 2.6,
+        "ret_delta_ci95_pp": [
+          -1.0,
+          6.2
+        ]
+      },
+      "DPP vs topk (under SpectralTail)": {
+        "kl_delta": -11.2,
+        "kl_delta_ci95": [
+          -16.2,
+          -7.5
+        ],
+        "kl_rel_pct": -14.5,
+        "ret_delta_pp": 10.9,
+        "ret_delta_ci95_pp": [
+          4.7,
+          17.2
+        ]
+      },
+      "DPP vs topk (under Uniform)": {
+        "kl_delta": -5.9,
+        "kl_delta_ci95": [
+          -8.4,
+          -3.7
+        ],
+        "kl_rel_pct": -4.6,
+        "ret_delta_pp": 2.6,
+        "ret_delta_ci95_pp": [
+          0.0,
+          5.7
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs Uniform (both topk)": {
+        "kl_delta": 10.7,
+        "kl_delta_ci95": [
+          6.0,
+          16.0
+        ],
+        "kl_rel_pct": 8.4,
+        "ret_delta_pp": 0.5,
+        "ret_delta_ci95_pp": [
+          -3.6,
+          4.7
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs BlockL1 (both topk)": {
+        "kl_delta": 10.3,
+        "kl_delta_ci95": [
+          5.3,
+          15.5
+        ],
+        "kl_rel_pct": 8.0,
+        "ret_delta_pp": -1.0,
+        "ret_delta_ci95_pp": [
+          -5.2,
+          3.1
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs Prior RawGlobal Bug": {
+        "kl_delta": 26.0,
+        "kl_delta_ci95": [
+          19.7,
+          33.0
+        ],
+        "kl_rel_pct": 23.0,
+        "ret_delta_pp": 6.2,
+        "ret_delta_ci95_pp": [
+          2.1,
+          10.9
+        ]
+      },
+      "Spectral+DPP vs Textbook AdaKV": {
+        "kl_delta": -66.7,
+        "kl_delta_ci95": [
+          -96.2,
+          -45.2
+        ],
+        "kl_rel_pct": -50.4,
+        "ret_delta_pp": 54.7,
+        "ret_delta_ci95_pp": [
+          47.4,
+          62.0
+        ]
+      },
+      "AdaKV_FullCtx+DPP(q_all) vs Textbook AdaKV": {
+        "kl_delta": 0.4,
+        "kl_delta_ci95": [
+          -3.8,
+          4.5
+        ],
+        "kl_rel_pct": 0.3,
+        "ret_delta_pp": 8.9,
+        "ret_delta_ci95_pp": [
+          5.2,
+          12.5
+        ]
+      },
+      "Spectral+DPP vs ExpectedAttn_AdaKV": {
+        "kl_delta": -78.0,
+        "kl_delta_ci95": [
+          -106.7,
+          -55.8
+        ],
+        "kl_rel_pct": -54.3,
+        "ret_delta_pp": 52.1,
+        "ret_delta_ci95_pp": [
+          44.8,
+          59.4
+        ]
+      }
+    },
+    "16": {
+      "Spectral vs TRUE AdaKV_FullCtx (both DPP)": {
+        "kl_delta": -56.4,
+        "kl_delta_ci95": [
+          -72.5,
+          -42.7
+        ],
+        "kl_rel_pct": -33.4,
+        "ret_delta_pp": 18.8,
+        "ret_delta_ci95_pp": [
+          13.5,
+          24.5
+        ]
+      },
+      "Spectral vs TRUE AdaKV_FullCtx (both topk)": {
+        "kl_delta": -53.7,
+        "kl_delta_ci95": [
+          -69.2,
+          -40.7
+        ],
+        "kl_rel_pct": -31.0,
+        "ret_delta_pp": 17.7,
+        "ret_delta_ci95_pp": [
+          12.5,
+          23.4
+        ]
+      },
+      "Spectral vs AdaKV_SqrtMass (both DPP)": {
+        "kl_delta": -47.9,
+        "kl_delta_ci95": [
+          -61.8,
+          -36.5
+        ],
+        "kl_rel_pct": -29.8,
+        "ret_delta_pp": 16.1,
+        "ret_delta_ci95_pp": [
+          11.5,
+          20.8
+        ]
+      },
+      "Spectral vs AdaKV_SqrtMass (both topk)": {
+        "kl_delta": -44.8,
+        "kl_delta_ci95": [
+          -58.2,
+          -33.5
+        ],
+        "kl_rel_pct": -27.3,
+        "ret_delta_pp": 16.1,
+        "ret_delta_ci95_pp": [
+          10.9,
+          21.4
+        ]
+      },
+      "DPP vs topk (under TRUE AdaKV_FullCtx)": {
+        "kl_delta": -4.1,
+        "kl_delta_ci95": [
+          -6.1,
+          -2.4
+        ],
+        "kl_rel_pct": -2.4,
+        "ret_delta_pp": -1.0,
+        "ret_delta_ci95_pp": [
+          -2.6,
+          0.0
+        ]
+      },
+      "DPP vs topk (under AdaKV_SqrtMass)": {
+        "kl_delta": -3.7,
+        "kl_delta_ci95": [
+          -5.5,
+          -1.9
+        ],
+        "kl_rel_pct": -2.2,
+        "ret_delta_pp": 0.0,
+        "ret_delta_ci95_pp": [
+          -3.6,
+          3.1
+        ]
+      },
+      "DPP vs topk (under SpectralTail)": {
+        "kl_delta": -6.8,
+        "kl_delta_ci95": [
+          -10.0,
+          -4.1
+        ],
+        "kl_rel_pct": -5.7,
+        "ret_delta_pp": 0.0,
+        "ret_delta_ci95_pp": [
+          -4.7,
+          4.7
+        ]
+      },
+      "DPP vs topk (under Uniform)": {
+        "kl_delta": -4.4,
+        "kl_delta_ci95": [
+          -6.8,
+          -2.2
+        ],
+        "kl_rel_pct": -2.7,
+        "ret_delta_pp": -0.5,
+        "ret_delta_ci95_pp": [
+          -2.6,
+          1.0
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs Uniform (both topk)": {
+        "kl_delta": 8.1,
+        "kl_delta_ci95": [
+          4.1,
+          12.3
+        ],
+        "kl_rel_pct": 4.9,
+        "ret_delta_pp": 0.5,
+        "ret_delta_ci95_pp": [
+          -1.6,
+          3.1
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs BlockL1 (both topk)": {
+        "kl_delta": 11.8,
+        "kl_delta_ci95": [
+          8.0,
+          15.9
+        ],
+        "kl_rel_pct": 7.3,
+        "ret_delta_pp": -2.6,
+        "ret_delta_ci95_pp": [
+          -5.7,
+          0.5
+        ]
+      },
+      "TRUE AdaKV_FullCtx vs Prior RawGlobal Bug": {
+        "kl_delta": 34.3,
+        "kl_delta_ci95": [
+          26.5,
+          42.5
+        ],
+        "kl_rel_pct": 24.7,
+        "ret_delta_pp": 4.2,
+        "ret_delta_ci95_pp": [
+          1.0,
+          7.8
+        ]
+      },
+      "Spectral+DPP vs Textbook AdaKV": {
+        "kl_delta": -50.7,
+        "kl_delta_ci95": [
+          -68.6,
+          -35.9
+        ],
+        "kl_rel_pct": -31.1,
+        "ret_delta_pp": 22.9,
+        "ret_delta_ci95_pp": [
+          17.7,
+          28.1
+        ]
+      },
+      "AdaKV_FullCtx+DPP(q_all) vs Textbook AdaKV": {
+        "kl_delta": 5.7,
+        "kl_delta_ci95": [
+          0.6,
+          11.0
+        ],
+        "kl_rel_pct": 3.5,
+        "ret_delta_pp": 4.2,
+        "ret_delta_ci95_pp": [
+          1.6,
+          6.8
+        ]
+      },
+      "Spectral+DPP vs ExpectedAttn_AdaKV": {
+        "kl_delta": -55.8,
+        "kl_delta_ci95": [
+          -72.8,
+          -40.7
+        ],
+        "kl_rel_pct": -33.1,
+        "ret_delta_pp": 21.4,
+        "ret_delta_ci95_pp": [
+          16.1,
+          27.1
+        ]
+      }
+    }
+  }
+}

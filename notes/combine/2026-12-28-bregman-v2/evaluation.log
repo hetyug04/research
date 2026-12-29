@@ -1,0 +1,420 @@
+EVAL 3 10 original 2.81898
+EVAL 3 10 tuned_ema 2.788783
+EVAL 3 10 tuned_sculley 2.775787
+EVAL 3 10 adaptive 2.718332
+EVAL 3 10 fixed 2.729626
+EVAL 3 10 posthoc 2.748525
+EVAL 3 11 original 2.823492
+EVAL 3 11 tuned_ema 2.787836
+EVAL 3 11 tuned_sculley 2.781071
+EVAL 3 11 adaptive 2.717141
+EVAL 3 11 fixed 2.731211
+EVAL 3 11 posthoc 2.747742
+EVAL 3 12 original 2.824502
+EVAL 3 12 tuned_ema 2.79476
+EVAL 3 12 tuned_sculley 2.778416
+EVAL 3 12 adaptive 2.723053
+EVAL 3 12 fixed 2.729624
+EVAL 3 12 posthoc 2.746214
+EVAL 3 13 original 2.828369
+EVAL 3 13 tuned_ema 2.786182
+EVAL 3 13 tuned_sculley 2.775957
+EVAL 3 13 adaptive 2.722322
+EVAL 3 13 fixed 2.721616
+EVAL 3 13 posthoc 2.748795
+EVAL 3 14 original 2.816348
+EVAL 3 14 tuned_ema 2.771283
+EVAL 3 14 tuned_sculley 2.780178
+EVAL 3 14 adaptive 2.718751
+EVAL 3 14 fixed 2.726385
+EVAL 3 14 posthoc 2.743245
+EVAL 3 15 original 2.828697
+EVAL 3 15 tuned_ema 2.783147
+EVAL 3 15 tuned_sculley 2.777147
+EVAL 3 15 adaptive 2.717771
+EVAL 3 15 fixed 2.721563
+EVAL 3 15 posthoc 2.74901
+EVAL 3 16 original 2.827553
+EVAL 3 16 tuned_ema 2.779929
+EVAL 3 16 tuned_sculley 2.775167
+EVAL 3 16 adaptive 2.719581
+EVAL 3 16 fixed 2.727757
+EVAL 3 16 posthoc 2.74873
+EVAL 3 17 original 2.820662
+EVAL 3 17 tuned_ema 2.787174
+EVAL 3 17 tuned_sculley 2.768759
+EVAL 3 17 adaptive 2.718634
+EVAL 3 17 fixed 2.726876
+EVAL 3 17 posthoc 2.744728
+EVAL 3 18 original 2.823357
+EVAL 3 18 tuned_ema 2.791901
+EVAL 3 18 tuned_sculley 2.774761
+EVAL 3 18 adaptive 2.717166
+EVAL 3 18 fixed 2.726047
+EVAL 3 18 posthoc 2.747717
+EVAL 3 19 original 2.815866
+EVAL 3 19 tuned_ema 2.785144
+EVAL 3 19 tuned_sculley 2.780449
+EVAL 3 19 adaptive 2.713095
+EVAL 3 19 fixed 2.726127
+EVAL 3 19 posthoc 2.737989
+EVAL 5 10 original 2.831601
+EVAL 5 10 tuned_ema 2.79538
+EVAL 5 10 tuned_sculley 2.791946
+EVAL 5 10 adaptive 2.71619
+EVAL 5 10 fixed 2.722468
+EVAL 5 10 posthoc 2.759433
+EVAL 5 11 original 2.826088
+EVAL 5 11 tuned_ema 2.795088
+EVAL 5 11 tuned_sculley 2.783427
+EVAL 5 11 adaptive 2.723369
+EVAL 5 11 fixed 2.719716
+EVAL 5 11 posthoc 2.745579
+EVAL 5 12 original 2.833105
+EVAL 5 12 tuned_ema 2.800389
+EVAL 5 12 tuned_sculley 2.783426
+EVAL 5 12 adaptive 2.721857
+EVAL 5 12 fixed 2.725094
+EVAL 5 12 posthoc 2.750432
+EVAL 5 13 original 2.829095
+EVAL 5 13 tuned_ema 2.787
+EVAL 5 13 tuned_sculley 2.779713
+EVAL 5 13 adaptive 2.719721
+EVAL 5 13 fixed 2.730396
+EVAL 5 13 posthoc 2.750923
+EVAL 5 14 original 2.813695
+EVAL 5 14 tuned_ema 2.794485
+EVAL 5 14 tuned_sculley 2.782013
+EVAL 5 14 adaptive 2.722156
+EVAL 5 14 fixed 2.727888
+EVAL 5 14 posthoc 2.740256
+EVAL 5 15 original 2.832362
+EVAL 5 15 tuned_ema 2.796141
+EVAL 5 15 tuned_sculley 2.776575
+EVAL 5 15 adaptive 2.718267
+EVAL 5 15 fixed 2.729716
+EVAL 5 15 posthoc 2.758145
+EVAL 5 16 original 2.833381
+EVAL 5 16 tuned_ema 2.790433
+EVAL 5 16 tuned_sculley 2.785826
+EVAL 5 16 adaptive 2.717038
+EVAL 5 16 fixed 2.727152
+EVAL 5 16 posthoc 2.756585
+EVAL 5 17 original 2.821239
+EVAL 5 17 tuned_ema 2.800428
+EVAL 5 17 tuned_sculley 2.78603
+EVAL 5 17 adaptive 2.717921
+EVAL 5 17 fixed 2.724401
+EVAL 5 17 posthoc 2.750165
+EVAL 5 18 original 2.832945
+EVAL 5 18 tuned_ema 2.793068
+EVAL 5 18 tuned_sculley 2.792344
+EVAL 5 18 adaptive 2.715794
+EVAL 5 18 fixed 2.726361
+EVAL 5 18 posthoc 2.749933
+EVAL 5 19 original 2.831701
+EVAL 5 19 tuned_ema 2.78984
+EVAL 5 19 tuned_sculley 2.78326
+EVAL 5 19 adaptive 2.716348
+EVAL 5 19 fixed 2.725619
+EVAL 5 19 posthoc 2.750492
+{
+  "3": {
+    "medians": {
+      "adaptive": {
+        "train": 2.29884570113796,
+        "val": 2.728676563705001,
+        "test": 2.71848309401514,
+        "seconds": 1.428438950330019,
+        "revivals": 26.0,
+        "assignments": 35328.0
+      },
+      "fixed": {
+        "train": 2.3285465370543905,
+        "val": 2.744063996302418,
+        "test": 2.7266306752332365,
+        "seconds": 1.5155369006097317,
+        "revivals": 387.5,
+        "assignments": 35328.0
+      },
+      "original": {
+        "train": 2.320786363675441,
+        "val": 2.833971882381519,
+        "test": 2.8234245046198385,
+        "seconds": 1.0209310501813889,
+        "revivals": 741.5,
+        "assignments": 35328.0
+      },
+      "posthoc": {
+        "train": 2.4078543217980855,
+        "val": 2.7592612697850853,
+        "test": 2.747729718336336,
+        "seconds": 1.056028699502349,
+        "revivals": 741.5,
+        "assignments": 35328.0
+      },
+      "tuned_ema": {
+        "train": 2.360263812842594,
+        "val": 2.796644677466385,
+        "test": 2.786677656341121,
+        "seconds": 0.9959573997184634,
+        "revivals": 428.5,
+        "assignments": 35328.0
+      },
+      "tuned_sculley": {
+        "train": 2.3144020216855914,
+        "val": 2.7861725959994432,
+        "test": 2.776551870277041,
+        "seconds": 0.8037612000480294,
+        "revivals": 530.0,
+        "assignments": 35328.0
+      }
+    },
+    "adaptive_comparisons": {
+      "original": {
+        "mean_delta": -0.10419790179269675,
+        "median_delta": -0.10440868971122241,
+        "relative_median_percent": -3.7168130556700762,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.10064838116717567,
+          -0.10635141850879748,
+          -0.10144895837465784,
+          -0.10604685022771498,
+          -0.09759722721774278,
+          -0.11092652461967134,
+          -0.10797162035465124,
+          -0.10202717072987522,
+          -0.10619033753195106,
+          -0.10277052919472984
+        ]
+      },
+      "tuned_ema": {
+        "mean_delta": -0.06702908109709456,
+        "median_delta": -0.06949503947439162,
+        "relative_median_percent": -2.447163638420946,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.07045093618717635,
+          -0.07069486823328708,
+          -0.07170715722926602,
+          -0.0638596443367585,
+          -0.05253149114897315,
+          -0.06537595144428288,
+          -0.06034754004380094,
+          -0.06853914276160689,
+          -0.07473511285924772,
+          -0.07204896672654604
+        ]
+      },
+      "tuned_sculley": {
+        "mean_delta": -0.058184695579901025,
+        "median_delta": -0.05752520961091734,
+        "relative_median_percent": -2.091398935619626,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.0574553539349405,
+          -0.06392981367710115,
+          -0.05536349625137005,
+          -0.0536345705144563,
+          -0.0614273712550486,
+          -0.05937635146177289,
+          -0.0555858584889819,
+          -0.05012495157142327,
+          -0.057595065286894176,
+          -0.0673541233570214
+        ]
+      },
+      "fixed": {
+        "mean_delta": -0.008098620881104513,
+        "median_delta": -0.008208706399198684,
+        "relative_median_percent": -0.2988149914142424,
+        "wins": 9,
+        "wilcoxon_two_sided": 0.00390625,
+        "seed_deltas": [
+          -0.01129459876543315,
+          -0.014070164348530145,
+          -0.006571257495042282,
+          0.0007060456502170354,
+          -0.0076340042699580835,
+          -0.0037927247189655233,
+          -0.008175507790954217,
+          -0.008241905007443151,
+          -0.00888042322362148,
+          -0.013031668841314126
+        ]
+      },
+      "posthoc": {
+        "mean_delta": -0.027684973042086013,
+        "median_delta": -0.027811114461898656,
+        "relative_median_percent": -1.0643923281837053,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.030193311382969323,
+          -0.030601050890126213,
+          -0.023161569533500792,
+          -0.026473349202258856,
+          -0.024493574394556017,
+          -0.0312394275065091,
+          -0.029148879721538457,
+          -0.026093523593675005,
+          -0.030551132583617857,
+          -0.02489391161210852
+        ]
+      }
+    }
+  },
+  "5": {
+    "medians": {
+      "adaptive": {
+        "train": 2.3162865052677217,
+        "val": 2.7310531618199305,
+        "test": 2.7180941331461073,
+        "seconds": 1.1966910501942039,
+        "revivals": 18.5,
+        "assignments": 56320.0
+      },
+      "fixed": {
+        "train": 2.330291643568702,
+        "val": 2.742847484111609,
+        "test": 2.725990169146581,
+        "seconds": 1.2917123986408114,
+        "revivals": 385.5,
+        "assignments": 56320.0
+      },
+      "original": {
+        "train": 2.339593756483959,
+        "val": 2.836143747928915,
+        "test": 2.8316510588447033,
+        "seconds": 0.9640662996098399,
+        "revivals": 758.0,
+        "assignments": 56320.0
+      },
+      "posthoc": {
+        "train": 2.4265341212310023,
+        "val": 2.7642310125064666,
+        "test": 2.750461946706115,
+        "seconds": 0.9712369497865438,
+        "revivals": 758.0,
+        "assignments": 56320.0
+      },
+      "tuned_ema": {
+        "train": 2.3423268410356597,
+        "val": 2.806543075131964,
+        "test": 2.794786400339471,
+        "seconds": 0.9722359497100115,
+        "revivals": 342.0,
+        "assignments": 56320.0
+      },
+      "tuned_sculley": {
+        "train": 2.321590540512828,
+        "val": 2.7942181704269324,
+        "test": 2.7834261448434354,
+        "seconds": 0.8052339991554618,
+        "revivals": 428.0,
+        "assignments": 56320.0
+      }
+    },
+    "adaptive_comparisons": {
+      "original": {
+        "mean_delta": -0.10965491507932783,
+        "median_delta": -0.11267106991654274,
+        "relative_median_percent": -4.010272570269535,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.11541071235978695,
+          -0.10271908455991774,
+          -0.11124793167079616,
+          -0.10937362422463393,
+          -0.09153931738206289,
+          -0.11409420816228932,
+          -0.11634213553504091,
+          -0.1033182343006036,
+          -0.11715106026858857,
+          -0.11535284232955823
+        ]
+      },
+      "tuned_ema": {
+        "mean_delta": -0.07535901132382321,
+        "median_delta": -0.07538262196231926,
+        "relative_median_percent": -2.744119092036812,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.07918992782900647,
+          -0.07171911490141358,
+          -0.07853153775358646,
+          -0.06727894691787162,
+          -0.07232898589501069,
+          -0.07787405702749606,
+          -0.07339494610714503,
+          -0.08250735288206368,
+          -0.0772738321891242,
+          -0.07349141173551432
+        ]
+      },
+      "tuned_sculley": {
+        "mean_delta": -0.06558968881234861,
+        "median_delta": -0.06424004023366914,
+        "relative_median_percent": -2.347179637525576,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.07575538576833107,
+          -0.06005774865505353,
+          -0.061568446271556,
+          -0.05999212533056397,
+          -0.059857354323595846,
+          -0.058307195075966156,
+          -0.06878712773987905,
+          -0.06810945957103653,
+          -0.07655041119172168,
+          -0.06691163419578228
+        ]
+      },
+      "fixed": {
+        "mean_delta": -0.00701473369620782,
+        "median_delta": -0.007875485094179568,
+        "relative_median_percent": -0.2896575376479027,
+        "wins": 9,
+        "wilcoxon_two_sided": 0.005859375,
+        "seed_deltas": [
+          -0.0062775883821677425,
+          0.0036531092751257432,
+          -0.003236972767327817,
+          -0.010674570853357324,
+          -0.005731945374622072,
+          -0.011448066070218754,
+          -0.010113234105857849,
+          -0.0064797789094654945,
+          -0.010567098495293248,
+          -0.009271191278893642
+        ]
+      },
+      "posthoc": {
+        "mean_delta": -0.03232807006061909,
+        "median_delta": -0.03319161326401532,
+        "relative_median_percent": -1.1768137202832651,
+        "wins": 10,
+        "wilcoxon_two_sided": 0.001953125,
+        "seed_deltas": [
+          -0.043242685280163506,
+          -0.022209520481659695,
+          -0.028575259111089935,
+          -0.031201544774207335,
+          -0.018100670998101087,
+          -0.03987753511084868,
+          -0.03954684234050454,
+          -0.03224459181553119,
+          -0.03413863471249945,
+          -0.034143415981585434
+        ]
+      }
+    }
+  }
+}

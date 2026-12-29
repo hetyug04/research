@@ -1,0 +1,82 @@
+You are a blind forensic auditor. Inspect the raw frozen spec, raw stdout log, and raw JSON read-only. Ignore any builder summary.
+
+User-approved free hygiene checks locked pre-run:
+- D3/D4: compute Kalman oracle S* under [-1, 1]^4 clip + assert S_norm <= 1.05 & zero future-noise leakage.
+- D5/D6: common random numbers across arms per seed + within-arm / arm-demeaned split-half r.
+- D2: ridge linear-probe R^2 of held-out encoder features onto exact Kalman posterior mean.
+- D1: log validation scores for all 3 Joint-Reg-E2E presets.
+
+Key implementation details of probe_axis4_executed.py (all fp32, seed-batched BatchedLinear + per-seed clip_grad_norm_per_seed_ with zero-cross-seed gradient-leak assertion passing 0.0):
+- Env: z_{t+1}=0.75*z_t+sqrt(1-0.75^2)*eps_t (R^4), x_t=C*z_t+sigma_x*eta_t (C 64x4 orthonormal), R_{t+1}=0.082*z_t+sigma_r*xi_{t+1}, LOW_SNR=(1.5,1.0), HIGH_SNR=(0.15,0.10), W=12 stacked (768-D), 24-step burn-in, RL reward u_t = a_t^T R_{t+1} - 0.5*0.164*||a_t||^2 (exact clipped Bayes optimal a*=clip(0.5*z_hat,-1,1)), eval metric Sharpe S on raw portfolio return r_t = a_t^T R_{t+1}.
+- Encoder: 768->256(LN,GELU)->128(LN,GELU)->16 = 232,592 params/seed. Predictor: 16->64->16. EMA tau=0.99. SIGReg: 64 random unit projections Epps-Pulley CF test on t in [0,3], lambda=0.1.
+- JEPA target: next-step stacked window s_{t+1} (shares 11/12 frames with s_t) encoded by EMA target encoder.
+- SAC: gamma=0.95, twin Q(16+4->128->128->1), actor(16->128->128->mu,log_std tanh), auto-alpha init 0.05 target -4.0, actor updates on detached z_b (SAC-AE/DrQ-v2 convention); online replay ingests 25k exogenous transitions (1024 warmup + 16-step chunks across first 50% of SAC updates).
+- Parity: 2S-WM (2500 S1 + 10000 S2 frozen), Joint-Reg-E2E (12500 joint SAC + lambda_aux*(JEPA+0.1*SIGReg)), Random-Frozen (0 S1 + 10000 S2 frozen).
+- Ridge probe D2: fit alpha=1.0 ridge on first 25 eval eps (6300 steps), evaluate R^2 on last 25 eval eps (6300 steps) predicting exact W=12 Kalman z_hat.
+
+Tasks (be concise, rigorous, and direct):
+1. Instrument: did positive control reproduce? Did competence check pass? Did numerical gates pass at FROZEN tolerance (report max observed vs spec)? Is metric reliability >= 0.7? List EVERY deviation or methodological defect.
+2. Compare the effect against minimum effect size and against strongest nulls (Joint-Reg-E2E, Random-Frozen, Static floor).
+3. Verdict (choose exactly ONE):
+   - INSTRUMENT-FAIL: hypothesis was not tested. State why, and the cheapest instrument or scale that could test it.
+   - KILL: instrument works and effect is absent or explained by a null.
+   - SIGNAL: state effect, why null fails to explain it, and single next null to run (Gate 4).
+4. Anomaly harvest (required for every verdict): list patterns that surprised you AND survived at least one null (to log in ANOMALIES.md as NEW questions, never as rescues).
+5. Report the strongest positive observation in the data, even if verdict is KILL or INSTRUMENT-FAIL.
+
+=== FROZEN SPEC ===
+# Gate 2 Bounded Probe Spec: `dec2026-alphaxiv-falsification-triage` (2026-12-27)
+
+- **Overall Gate 1 Verdict:** `READY_FOR_AUDIT`
+- **Winner Axis:** `axis-4-low-snr-two-stage-regularization`
+- **Target Hardware:** Colab L4 (24GB, fp32)
+- **Estimated Probe Time:** 24 min
+- **Cross-Family Audit Status:** `REVISED_AFTER_BLOCK`
+
+## Final Probe Spec (<=15 Lines)
+```text
+1. Task & Oracle: Calibrated low-SNR exogenous latent-factor Merton/LQG portfolio MDP (zero-mean 4D VAR(1) z_t with rho=0.75 and zero unconditional drift so best constant allocation in [-1,1]^4 has analytic S_static=0, noisy obs x_t in R^64 stacked over window W=12, action a_t in [-1,1]^4, T=252 steps/ep; exact Kalman-Bayes oracle Sharpe S* calibrated in [1.6, 2.0]).
+2. Architecture & Parity: Identical 3-layer MLP encoder (~230K params, d_z=16, fp32) + SAC actor/twin-critics across all 3 arms (2S-WM, Joint-Reg-E2E, Random-Frozen); identical 25k exogenous transition buffer (matching arXiv:2606.10448), batch=256, 16 vec envs; 12.5k total gradient updates for 2S-WM (2.5k Stage-1 + 10k Stage-2 SAC) and Joint-Reg-E2E, and 0 Stage-1 + 10k Stage-2 SAC updates for Random-Frozen.
+3. Hypothesis & Min Effect: Two-Stage Frozen Predictive World-Model (2S-WM: 2.5k Stage-1 EMA-target JEPA next-latent prediction + SIGReg lambda=0.1 + L2 1e-4, then encoder frozen for 10k Stage-2 SAC) beats Joint-Reg-E2E by Delta_S_norm >= +0.12 (~+0.20 Sharpe, >=65% of arXiv:2606.10448's +0.31 FPQC-SAC gap) via RL-gradient decoupling, beats Random-Frozen by Delta_S_norm_RF >= +0.06 (ruling out freeze-only regularization), clears absolute floor mean S_norm(2S-WM) >= 0.30, and beats analytic S_static.
+4. Metric Formula: Out-of-sample annualized Sharpe S = sqrt(252)*mean(r)/(std(r)+1e-8); oracle-normalized S_norm = S/S*; paired seed-k effects: Delta_S_norm = mean_k(S_norm_2SWM(k) - S_norm_JointRegE2E(k)), Delta_S_norm_RF = mean_k(S_norm_2SWM(k) - S_norm_RandomFrozen(k)), and Delta_S_static = mean_k(S_2SWM(k) - S_static).
+5. Positive Control (Pipeline, Non-Circular): Run the analytic Kalman policy vs. a degraded Kalman policy (posterior mean + calibrated noise, true gap >= +0.20 Sharpe) through the identical 50-episode eval and primary paired-CI code across the 8 seeds; primary 95% paired t-CI must recover the gap with LB > 0 (and exact permutation p < 0.05).
+6. Competence Check (n=50): On a matched high-SNR regime (10x lower obs/reward noise, 2 seeds), Vanilla E2E SAC must achieve S_norm >= 0.80 (>=80% of exact Kalman-Bayes oracle S*) across n=50 held-out episodes.
+7. Reliability Check: Split the 50 held-out eval episodes into disjoint 25/25 halves across all 24 low-SNR runs (3 arms x 8 seeds); require split-half Pearson r(S_Half1, S_Half2) >= 0.70.
+8. Decisive Nulls (Joint-Reg-E2E & Random-Frozen): (a) Joint-Reg-E2E: identical encoder/data/12.5k updates trained jointly with SAC + matched JEPA + SIGReg(0.1) + L2, best of 3 presets (lambda_aux, lambda_wd) in {(0.1,1e-4),(1.0,1e-4),(1.0,1e-3)} on 2 separate val seeds (drop (0.1,1e-4) under sequential fallback); (b) Random-Frozen: random-init frozen encoder (0 Stage-1) + 10k Stage-2 SAC on the same 8 seeds, replacing Vanilla-E2E. (Defer FinRL 6-asset, spectral decay, PPO to Gate 4.)
+9. Sample Size & Inference: n=8 paired test seeds (resampling unit = seed), 50 fixed held-out episodes (12,600 return steps) per run; primary inference = exact paired sign-flip permutation test (2^8=256 flips, min two-sided p=0.0078, alpha=0.05) + 95% paired t-interval (df=7); 10,000-resample paired percentile bootstrap reported as secondary only.
+10. Frozen Numerical Gates: fp32 throughout; 0 NaN/Inf in weights/losses/returns; analytic vs. MC Kalman oracle |S*_MC - S*|/S* <= 0.05; exact +/-0% encoder param parity across all 3 arms, +/-0% total update parity (12.5k) between 2S-WM and Joint-Reg-E2E, and 10k Stage-2 SAC parity between 2S-WM and Random-Frozen.
+11. KC1 (Instrument): Any numerical gate fail, high-SNR S_norm < 0.80, split-half r < 0.70, or Kalman vs. degraded-Kalman Positive Control primary t-CI LB <= 0 (or exact perm p >= 0.05) => INSTRUMENT-FAIL (halt).
+12. KC2 (Effect / Null): Fail if (a) Delta_S_norm < +0.12 or paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (regularization/auxiliary-loss artifact); (b) Delta_S_norm_RF < +0.06 or paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (FREEZE-ONLY); or (c) mean S_norm(2S-WM) < 0.30 or Delta_S_static paired t-CI LB <= 0 or exact perm p >= 0.05 => KILL (floor/no-learning fail).
+13. KC3 (Budget): Wall-clock exceeds 30 min cap (hard halt at 1.5x = 36 min), or sequential-fallback 200-update throughput pilot projects >28 min => STOP (cost).
+14. Runtime Estimate (Colab L4 24GB fp32, Total = 17 min, seed-batched via stack_module_state+vmap or batched linear layers): (a) Setup + Kalman oracle/pos-ctrl + high-SNR competence (2 seeds): 4 min; (b) Joint-Reg-E2E calibration (3 presets x 2 val seeds batched; sequential fallback: 2 presets after 200-update pilot): 5 min; (c) Main 3-arm x 8-seed seed-batched runs (1 batched run/arm): 6 min; (d) Held-out eval, split-half r, perm/t-CI/bootstrap & log: 2 min.
+```
+
+=== RAW STDOUT ===
+=== GATE 3 PROBE START | device=cuda | fp32 ===
+[Oracle] Low-SNR S*_analytic=1.7073 (MC=1.6442, rel_err=0.0369 <= 0.05) | High-SNR S*=17.7570 | PosCtrl true gap=0.5404 | t=0.02m
+[PosCtrl §5] Kalman=1.672 vs Deg=1.132 | diff=0.539, t_CI_LB=0.453, perm_p=0.0078 | PASS=True | t=0.07m
+[Competence §6] High-SNR Vanilla E2E S_norm=[0.8146125185147355, 0.8381303896639558] (mean=0.8264 >= 0.80) | R2=0.5911 | 161.5s | PASS=True | t=2.78m
+[Val D1] preset=(0.1, 0.0001) -> S_norm=[-0.15245653807070902, -0.05858486025184433] (mean=-0.1055, R2=0.0296) | 233.9s | t=6.68m
+[Val D1] preset=(1.0, 0.0001) -> S_norm=[0.18623238563546063, 0.0037686573782711895] (mean=0.0950, R2=0.2478) | 234.2s | t=10.58m
+[Val D1] preset=(1.0, 0.001) -> S_norm=[0.18467307953558934, 0.004598437145622282] (mean=0.0946, R2=0.2473) | 234.4s | t=14.49m
+[Val Best] selected Joint-Reg-E2E preset=(1.0, 0.0001) (top2_within_1se=True) | t=14.49m
+[Main 1/3: 2S-WM] mean_S=0.1132 | mean_S_norm=0.0663 | R2=0.1559 | 141.3s | t=16.84m
+[Main 2/3: Joint-Reg-E2E] mean_S=-0.0068 | mean_S_norm=-0.0040 | R2=0.2882 | 236.3s | t=20.78m
+[Main 3/3: Random-Frozen] mean_S=0.0563 | mean_S_norm=0.0330 | R2=0.0230 | 125.7s | t=22.88m
+
+================ GATE 3 PROBE SUMMARY ================
+Elapsed: 22.88 min / 30 min cap | Verdict: INSTRUMENT-FAIL
+KC1 (Instrument): False | {'oracle_rel_err_le_0.05': True, 'param_parity_ok': True, 'update_parity_ok': True, 'leakage_snorm_le_1.05': True, 'pos_ctrl_pass': True, 'competence_pass': True, 'split_half_arm_demeaned_ge_0.70': False}
+Split-half r: arm_demeaned=0.1442, per_arm={'2S-WM': 0.5166814017342244, 'Joint-Reg-E2E': -0.03860601404478446, 'Random-Frozen': 0.10980130938587937}, pooled=0.2001
+2S-WM         : S=0.1132, S_norm=0.0663, probe_R2=0.1559
+Joint-Reg-E2E : S=-0.0068, S_norm=-0.0040, probe_R2=0.2882
+Random-Frozen : S=0.0563, S_norm=0.0330, probe_R2=0.0230
+Delta(2S-Joint): mean=+0.0703, t95=[-0.0259, +0.1665], perm_p=0.1406, boot95=[-0.0112, +0.1457]
+Delta(2S-RF)   : mean=+0.0333, t95=[-0.0721, +0.1388], perm_p=0.4922, boot95=[-0.0494, +0.1122]
+Delta(2S-Stat) : mean=+0.1132, t95=[-0.0146, +0.2410], perm_p=0.0781
+Probe R2 diff  : mean=-0.1323, t95=[-0.1872, -0.0774], perm_p=0.0156
+KC2 (Effect)   : False | {'beat_joint_effect_ge_0.12': False, 'beat_joint_t_ci_lb_gt_0': False, 'beat_joint_perm_p_lt_0.05': False, 'beat_rf_effect_ge_0.06': False, 'beat_rf_t_ci_lb_gt_0': False, 'beat_rf_perm_p_lt_0.05': False, 'floor_2swm_ge_0.30': False, 'beat_static_t_ci_lb_gt_0': False, 'beat_static_perm_p_lt_0.05': False}
+Saved raw JSON : /content/gate3_axis4_results.json
+
+=== RAW JSON ===
+{"device":"cuda","gpu_name":"NVIDIA L4","spec_constants":{"D_LATENT":4,"D_OBS":64,"WINDOW":12,"RHO":0.75,"ALPHA_RET":0.082,"KAPPA_RISK":0.164,"LOW_SNR":{"sigma_x":1.5,"sigma_r":1.0},"HIGH_SNR":{"sigma_x":0.15,"sigma_r":0.1},"N_TRAIN_STEPS":25000,"BATCH_SIZE":256,"UPDATES_STAGE1":2500,"UPDATES_STAGE2":10000,"UPDATES_JOINT":12500,"N_EVAL_EPS":50,"TEST_SEEDS":[10,11,12,13,14,15,16,17],"VAL_SEEDS":[100,101],"COMP_SEEDS":[200,201],"S_static_analytic":0.0},"deviations":[],"oracle":{"S_star_low":1.7073,"S_star_low_mc":1.6442,"oracle_rel_err":0.0369,"v_zhat_low":0.4343,"p_post_low":0.5657,"S_star_high":17.757,"pos_ctrl_deg_noise_std":0.7,"pos_ctrl_true_gap":0.5404,"mc_max_leak_corr":0.008},"positive_control":{"kalman_S":[1.6241,1.7521,1.6905,1.4172,1.504,1.7212,1.6581,2.0053],"degraded_S":[1.1043,1.1545,1.2331,0.963,0.8582,1.0107,1.142,1.5918],"stats":{"mean":0.5394,"sd":0.1033,"se":0.0365,"t_ci_lb":0.453,"t_ci_ub":0.6258,"perm_p_two_sided":0.0078,"perm_p_one_sided":0.0039,"boot_ci_lb":0.4761,"boot_ci_ub":0.6094},"passed":true},"competence_check":{"eval":{"S":[14.4651,14.8827],"S_norm":[0.8146,0.8381],"S_half1":[14.3141,15.0004],"S_half2":[14.6259,14.7661],"probe_R2":[0.585,0.5973],"mean_S":14.6739,"mean_S_norm":0.8264,"mean_probe_R2":0.5911},"wall_sec":161.526,"passed":true,"train_max_leak_corr":0.0171,"eval_max_leak_corr":0.0244},"joint_calibration":{"all_presets":[{"lambda_aux":0.1,"lambda_wd":0.0001,"val_S_norm":[-0.1525,-0.0586],"mean_val_S_norm":-0.1055,"se_val_S_norm":0.0469,"mean_val_R2":0.0296,"wall_sec":233.8561},{"lambda_aux":1.0,"lambda_wd":0.0001,"val_S_norm":[0.1862,0.0038],"mean_val_S_norm":0.095,"se_val_S_norm":0.0912,"mean_val_R2":0.2478,"wall_sec":234.1874},{"lambda_aux":1.0,"lambda_wd":0.001,"val_S_norm":[0.1847,0.0046],"mean_val_S_norm":0.0946,"se_val_S_norm":0.09,"mean_val_R2":0.2473,"wall_sec":234.3602}],"selected_preset":[1.0,0.0001],"top2_within_1se":true},"main_arms":{"2S-WM":{"eval":{"S":[0.3085,0.2906,0.0734,0.0516,0.175,0.1739,-0.1263,-0.041],"S_norm":[0.1807,0.1702,0.043,0.0302,0.1025,0.1018,-0.074,-0.024],"S_half1":[0.1336,0.3492,0.1141,0.117,0.1016,0.2285,-0.1282,0.0653],"S_half2":[0.4827,0.2297,0.0329,-0.0141,0.2479,0.1201,-0.1243,-0.1474],"probe_R2":[0.1858,0.266,0.156,0.1323,0.0933,0.1694,0.0616,0.1828],"mean_S":0.1132,"mean_S_norm":0.0663,"mean_probe_R2":0.1559},"enc_params":232592,"stage1_updates":2500,"sac_updates":10000,"wall_sec":141.3466},"Joint-Reg-E2E":{"eval":{"S":[0.1681,0.1296,-0.0182,-0.0735,0.0586,-0.2878,0.1415,-0.1729],"S_norm":[0.0985,0.0759,-0.0107,-0.043,0.0343,-0.1686,0.0829,-0.1013],"S_half1":[0.3326,0.1022,-0.1042,-0.1691,-0.1293,-0.2897,0.4316,-0.3712],"S_half2":[0.0069,0.1562,0.0679,0.0225,0.2459,-0.2858,-0.1462,0.0285],"probe_R2":[0.3594,0.3474,0.3008,0.259,0.2819,0.3237,0.2539,0.1794],"mean_S":-0.0068,"mean_S_norm":-0.004,"mean_probe_R2":0.2882},"enc_params":232592,"stage1_updates":0,"sac_updates":12500,"wall_sec":236.3084},"Random-Frozen":{"eval":{"S":[-0.0596,0.1604,0.0775,-0.0267,0.0702,-0.0828,0.1275,0.1842],"S_norm":[-0.0349,0.094,0.0454,-0.0156,0.0411,-0.0485,0.0747,0.1079],"S_half1":[-0.0164,0.3232,0.0154,0.0478,0.0585,-0.2272,0.1602,0.2112],"S_half2":[-0.1018,-0.0032,0.1392,-0.1029,0.0818,0.0642,0.0943,0.1572],"probe_R2":[0.0233,0.0176,0.0342,0.0157,0.0216,0.0156,0.0302,0.0256],"mean_S":0.0563,"mean_S_norm":0.033,"mean_probe_R2":0.023},"enc_params":232592,"stage1_updates":0,"sac_updates":10000,"wall_sec":125.7313}},"hygiene":{"train_max_leak_corr":0.0207,"eval_max_leak_corr":0.0351,"max_snorm_obs":0.1807,"split_half_r_arm_demeaned":0.1442,"split_half_r_per_arm":{"2S-WM":0.5167,"Joint-Reg-E2E":-0.0386,"Random-Frozen":0.1098},"split_half_r_pooled":0.2001,"probe_R2_2SWM_minus_Joint":{"mean":-0.1323,"sd":0.0656,"se":0.0232,"t_ci_lb":-0.1872,"t_ci_ub":-0.0774,"perm_p_two_sided":0.0156,"perm_p_one_sided":0.9961,"boot_ci_lb":-0.1695,"boot_ci_ub":-0.086}},"primary_inference":{"Delta_S_norm_2SWM_vs_Joint":{"mean":0.0703,"sd":0.1151,"se":0.0407,"t_ci_lb":-0.0259,"t_ci_ub":0.1665,"perm_p_two_sided":0.1406,"perm_p_one_sided":0.0703,"boot_ci_lb":-0.0112,"boot_ci_ub":0.1457},"Delta_S_norm_2SWM_vs_RF":{"mean":0.0333,"sd":0.1262,"se":0.0446,"t_ci_lb":-0.0721,"t_ci_ub":0.1388,"perm_p_two_sided":0.4922,"perm_p_one_sided":0.2461,"boot_ci_lb":-0.0494,"boot_ci_ub":0.1122},"Delta_S_static_2SWM":{"mean":0.1132,"sd":0.1529,"se":0.0541,"t_ci_lb":-0.0146,"t_ci_ub":0.241,"perm_p_two_sided":0.0781,"perm_p_one_sided":0.0391,"boot_ci_lb":0.0138,"boot_ci_ub":0.2099}},"kc1":{"passed":false,"checks":{"oracle_rel_err_le_0.05":true,"param_parity_ok":true,"update_parity_ok":true,"leakage_snorm_le_1.05":true,"pos_ctrl_pass":true,"competence_pass":true,"split_half_arm_demeaned_ge_0.70":false}},"kc2":{"passed":false,"checks":{"beat_joint_effect_ge_0.12":false,"beat_joint_t_ci_lb_gt_0":false,"beat_joint_perm_p_lt_0.05":false,"beat_rf_effect_ge_0.06":false,"beat_rf_t_ci_lb_gt_0":false,"beat_rf_perm_p_lt_0.05":false,"floor_2swm_ge_0.30":false,"beat_static_t_ci_lb_gt_0":false,"beat_static_perm_p_lt_0.05":false}},"kc3":{"passed":true,"total_wall_min":22.8771,"cap_min":30.0},"verdict":"INSTRUMENT-FAIL","total_wall_min":22.8771}

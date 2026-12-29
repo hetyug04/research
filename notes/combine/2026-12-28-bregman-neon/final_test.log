@@ -1,0 +1,151 @@
+=============================================================================
+FINAL HELD-OUT TEST VERIFICATION (data.npz['test'] evaluated ONCE)
+Shapes: train=(11920, 2000), val=(1500, 2000), test=(1500, 2000), k=256
+Fresh seeds (10 paired): [100, 101, 102, 103, 104, 105, 106, 107, 108, 109]
+Frozen Final Hyperparameters (identical for T=3 and T=5):
+  Soft-HG e-means (Primary) : m_in=30, beta=12, r=16, HG(m_loc=25, m_glob=4, tau=4, top_q=16, arith, C_final)
+  Soft-HG e-means (EMA+geom): m_in=30, beta=12, r=16, HG(m_loc=25, m_glob=4, tau=4, top_q=16, geom, C_ema)
+=============================================================================
+k=1 global mean reference: Train=3.21718 | Val=3.22430 | Test=3.20534
+
+=============================================================================
+BUDGET T=3 (B=512, alpha0=0.3095, M=69, eff_epochs=2.964)
+=============================================================================
+
+[1. Paper Baseline: Bregman e-means (raw)]
+  KL (10 seeds): Train=2.30884+/-0.00837 | Val=2.82732+/-0.00465 | Test=2.81663+/-0.00375 | Gap(Te-Tr)=0.50779
+  vs Baseline  :         ---          
+  vs SimpleFixC: +0.10682 (t= +74.5, p=7.2e-14,  0/10)
+  Compute/Geom : ep=2.96, time=1.418s (1.00x), revs=531.7, k_eff(tr/te)=134.8/59.5, active_te=140.2/256, tr_sz_q[0,25,50,75,100]=[3.9, 10.9, 20.0, 49.9, 488.5]
+
+[2a. Ref: Sculley mini-batch (B=2048, rev=True, raw)]
+  KL (10 seeds): Train=2.46766+/-0.03802 | Val=2.80296+/-0.00905 | Test=2.78819+/-0.00790 | Gap(Te-Tr)=0.32053
+  vs Baseline  : -0.02845 (t=  -9.9, p=3.8e-06, 10/10)
+  vs SimpleFixC: +0.07837 (t= +32.6, p=1.2e-10,  0/10)
+  Compute/Geom : ep=2.58, time=0.461s (0.32x), revs=189.7, k_eff(tr/te)=140.7/110.9, active_te=166.3/256, tr_sz_q[0,25,50,75,100]=[0.0, 5.8, 25.4, 68.9, 340.5]
+
+[2b. Ref: Sculley mini-batch (B=2048, rev=True) + EB(30)]
+  KL (10 seeds): Train=2.51818+/-0.03117 | Val=2.78042+/-0.01115 | Test=2.76630+/-0.01037 | Gap(Te-Tr)=0.24812
+  vs Baseline  : -0.05034 (t= -12.6, p=5.1e-07, 10/10)
+  vs SimpleFixC: +0.05648 (t= +16.8, p=4.1e-08,  0/10)
+  Compute/Geom : ep=2.58, time=0.465s (0.33x), revs=189.7, k_eff(tr/te)=144.8/137.6, active_te=203.0/256, tr_sz_q[0,25,50,75,100]=[0.0, 7.1, 26.1, 69.3, 333.4]
+
+[2c. Ref: Bregman Lloyd@25 (25 passes, raw)]
+  KL (10 seeds): Train=2.47752+/-0.04256 | Val=2.85247+/-0.00824 | Test=2.83833+/-0.00542 | Gap(Te-Tr)=0.36081
+  vs Baseline  : +0.02169 (t=  +7.9, p=2.4e-05,  0/10)
+  vs SimpleFixC: +0.12851 (t= +65.6, p=2.3e-13,  0/10)
+  Compute/Geom : ep=25.00, time=2.078s (1.47x), revs=0.0, k_eff(tr/te)=56.5/26.0, active_te=84.4/256, tr_sz_q[0,25,50,75,100]=[1.0, 4.0, 9.0, 22.9, 1230.9]
+
+[2d. Ref: Bregman Lloyd@25 (25 passes) + EB(15)]
+  KL (10 seeds): Train=2.54909+/-0.03880 | Val=2.79243+/-0.00740 | Test=2.77842+/-0.00624 | Gap(Te-Tr)=0.22933
+  vs Baseline  : -0.03822 (t= -14.5, p=1.5e-07, 10/10)
+  vs SimpleFixC: +0.06860 (t= +29.1, p=3.3e-10,  0/10)
+  Compute/Geom : ep=25.00, time=2.082s (1.47x), revs=0.0, k_eff(tr/te)=86.7/89.9, active_te=228.3/256, tr_sz_q[0,25,50,75,100]=[2.6, 10.0, 15.6, 28.8, 859.0]
+
+[3. Simple Fix C: In-loop EB(m_in=30) + Post EB(30)]
+  KL (10 seeds): Train=2.36277+/-0.00361 | Val=2.72266+/-0.00156 | Test=2.70982+/-0.00182 | Gap(Te-Tr)=0.34704
+  vs Baseline  : -0.10682 (t= -74.5, p=7.2e-14, 10/10)
+  vs SimpleFixC:         ---          
+  Compute/Geom : ep=2.96, time=1.684s (1.19x), revs=5.6, k_eff(tr/te)=158.6/129.6, active_te=233.0/256, tr_sz_q[0,25,50,75,100]=[9.7, 19.3, 25.5, 42.8, 559.1]
+
+[4a. Ablation: Simple Fix C + Hier-Graph Post-hoc alone]
+  KL (10 seeds): Train=2.40039+/-0.00404 | Val=2.70229+/-0.00196 | Test=2.68750+/-0.00153 | Gap(Te-Tr)=0.28712
+  vs Baseline  : -0.12913 (t= -82.3, p=2.9e-14, 10/10)
+  vs SimpleFixC: -0.02231 (t= -47.3, p=4.2e-12, 10/10)
+  Compute/Geom : ep=2.96, time=1.723s (1.21x), revs=5.6, k_eff(tr/te)=165.1/158.5, active_te=240.2/256, tr_sz_q[0,25,50,75,100]=[9.9, 19.8, 26.0, 44.5, 480.7]
+
+[4b. Ablation: Soft e-means (m_in=0, beta=12, r=16) + EB(15)]
+  KL (10 seeds): Train=2.44130+/-0.00820 | Val=2.71288+/-0.00306 | Test=2.69800+/-0.00464 | Gap(Te-Tr)=0.25670
+  vs Baseline  : -0.11864 (t= -56.8, p=8.2e-13, 10/10)
+  vs SimpleFixC: -0.01182 (t=  -7.0, p=6.4e-05, 10/10)
+  Compute/Geom : ep=2.96, time=1.785s (1.26x), revs=348.1, k_eff(tr/te)=206.7/184.1, active_te=242.5/256, tr_sz_q[0,25,50,75,100]=[6.5, 20.4, 40.2, 66.1, 161.5]
+
+[4c. Ablation: Soft e-means (m_in=30, beta=12, r=16) + EB(15)]
+  KL (10 seeds): Train=2.33169+/-0.00273 | Val=2.66831+/-0.00182 | Test=2.65513+/-0.00327 | Gap(Te-Tr)=0.32344
+  vs Baseline  : -0.16151 (t= -76.1, p=5.9e-14, 10/10)
+  vs SimpleFixC: -0.05469 (t= -49.7, p=2.7e-12, 10/10)
+  Compute/Geom : ep=2.96, time=2.018s (1.42x), revs=0.1, k_eff(tr/te)=230.4/195.8, active_te=244.7/256, tr_sz_q[0,25,50,75,100]=[11.8, 29.6, 43.6, 58.6, 127.2]
+
+[5a. FINAL PRIMARY: Soft-HG e-means (arith, C_final)]
+  KL (10 seeds): Train=2.36708+/-0.00242 | Val=2.65258+/-0.00176 | Test=2.63881+/-0.00307 | Gap(Te-Tr)=0.27173
+  vs Baseline  : -0.17782 (t= -88.0, p=1.6e-14, 10/10)
+  vs SimpleFixC: -0.07100 (t= -72.7, p=8.9e-14, 10/10)
+  Compute/Geom : ep=2.96, time=2.068s (1.46x), revs=0.1, k_eff(tr/te)=232.5/210.2, active_te=250.2/256, tr_sz_q[0,25,50,75,100]=[10.1, 30.4, 44.4, 58.3, 123.1]
+
+[5b. FINAL VARIANT: Soft-HG e-means (geom_loc, C_ema)]
+  KL (10 seeds): Train=2.37924+/-0.00240 | Val=2.65163+/-0.00184 | Test=2.63856+/-0.00306 | Gap(Te-Tr)=0.25932
+  vs Baseline  : -0.17807 (t= -87.7, p=1.7e-14, 10/10)
+  vs SimpleFixC: -0.07125 (t= -75.4, p=6.4e-14, 10/10)
+  Compute/Geom : ep=2.96, time=2.072s (1.46x), revs=0.1, k_eff(tr/te)=232.1/208.8, active_te=249.2/256, tr_sz_q[0,25,50,75,100]=[10.6, 30.2, 44.2, 58.4, 125.0]
+
+=============================================================================
+BUDGET T=5 (B=1024, alpha0=0.5627, M=55, eff_epochs=4.725)
+=============================================================================
+
+[1. Paper Baseline: Bregman e-means (raw)]
+  KL (10 seeds): Train=2.33305+/-0.00710 | Val=2.83371+/-0.00287 | Test=2.82157+/-0.00408 | Gap(Te-Tr)=0.48852
+  vs Baseline  :         ---          
+  vs SimpleFixC: +0.10980 (t= +71.3, p=1.1e-13,  0/10)
+  Compute/Geom : ep=4.72, time=1.362s (1.00x), revs=585.0, k_eff(tr/te)=124.8/56.2, active_te=133.3/256, tr_sz_q[0,25,50,75,100]=[4.4, 9.8, 17.6, 48.6, 563.6]
+
+[2a. Ref: Sculley mini-batch (B=1024, rev=True, raw)]
+  KL (10 seeds): Train=2.34633+/-0.02044 | Val=2.79984+/-0.00596 | Test=2.78603+/-0.00770 | Gap(Te-Tr)=0.43970
+  vs Baseline  : -0.03555 (t= -13.7, p=2.5e-07, 10/10)
+  vs SimpleFixC: +0.07425 (t= +28.8, p=3.6e-10,  0/10)
+  Compute/Geom : ep=4.72, time=1.159s (0.85x), revs=236.1, k_eff(tr/te)=168.5/112.7, active_te=198.1/256, tr_sz_q[0,25,50,75,100]=[1.5, 14.8, 31.2, 59.3, 312.6]
+
+[2b. Ref: Sculley mini-batch (B=1024, rev=True) + EB(30)]
+  KL (10 seeds): Train=2.38123+/-0.01970 | Val=2.77125+/-0.00507 | Test=2.75842+/-0.00562 | Gap(Te-Tr)=0.37719
+  vs Baseline  : -0.06315 (t= -29.0, p=3.3e-10, 10/10)
+  vs SimpleFixC: +0.04664 (t= +22.7, p=2.9e-09,  0/10)
+  Compute/Geom : ep=4.72, time=1.163s (0.85x), revs=236.1, k_eff(tr/te)=169.6/144.1, active_te=231.5/256, tr_sz_q[0,25,50,75,100]=[1.5, 15.0, 31.3, 59.4, 309.2]
+
+[2c. Ref: Bregman Lloyd@25 (25 passes, raw)]
+  KL (10 seeds): Train=2.47752+/-0.04256 | Val=2.85247+/-0.00824 | Test=2.83833+/-0.00542 | Gap(Te-Tr)=0.36081
+  vs Baseline  : +0.01676 (t=  +8.3, p=1.6e-05,  0/10)
+  vs SimpleFixC: +0.12655 (t= +76.4, p=5.7e-14,  0/10)
+  Compute/Geom : ep=25.00, time=2.078s (1.53x), revs=0.0, k_eff(tr/te)=56.5/26.0, active_te=84.4/256, tr_sz_q[0,25,50,75,100]=[1.0, 4.0, 9.0, 22.9, 1230.9]
+
+[2d. Ref: Bregman Lloyd@25 (25 passes) + EB(15)]
+  KL (10 seeds): Train=2.54909+/-0.03880 | Val=2.79243+/-0.00740 | Test=2.77842+/-0.00624 | Gap(Te-Tr)=0.22933
+  vs Baseline  : -0.04316 (t= -20.2, p=8.2e-09, 10/10)
+  vs SimpleFixC: +0.06664 (t= +38.5, p=2.6e-11,  0/10)
+  Compute/Geom : ep=25.00, time=2.082s (1.53x), revs=0.0, k_eff(tr/te)=86.7/89.9, active_te=228.3/256, tr_sz_q[0,25,50,75,100]=[2.6, 10.0, 15.6, 28.8, 859.0]
+
+[3. Simple Fix C: In-loop EB(m_in=60) + Post EB(30)]
+  KL (10 seeds): Train=2.38042+/-0.00346 | Val=2.72326+/-0.00344 | Test=2.71178+/-0.00259 | Gap(Te-Tr)=0.33135
+  vs Baseline  : -0.10980 (t= -71.3, p=1.1e-13, 10/10)
+  vs SimpleFixC:         ---          
+  Compute/Geom : ep=4.72, time=1.552s (1.14x), revs=91.1, k_eff(tr/te)=160.0/141.7, active_te=228.4/256, tr_sz_q[0,25,50,75,100]=[1.7, 15.0, 25.2, 55.1, 343.4]
+
+[4a. Ablation: Simple Fix C + Hier-Graph Post-hoc alone]
+  KL (10 seeds): Train=2.41278+/-0.00422 | Val=2.70460+/-0.00356 | Test=2.69180+/-0.00333 | Gap(Te-Tr)=0.27902
+  vs Baseline  : -0.12977 (t= -75.2, p=6.6e-14, 10/10)
+  vs SimpleFixC: -0.01998 (t= -33.4, p=9.6e-11, 10/10)
+  Compute/Geom : ep=4.72, time=1.594s (1.17x), revs=91.1, k_eff(tr/te)=163.9/156.3, active_te=222.0/256, tr_sz_q[0,25,50,75,100]=[1.5, 15.6, 26.0, 55.9, 319.1]
+
+[4b. Ablation: Soft e-means (m_in=0, beta=12, r=16) + EB(15)]
+  KL (10 seeds): Train=2.40369+/-0.00648 | Val=2.71299+/-0.00246 | Test=2.69823+/-0.00376 | Gap(Te-Tr)=0.29454
+  vs Baseline  : -0.12335 (t= -81.1, p=3.3e-14, 10/10)
+  vs SimpleFixC: -0.01355 (t= -10.7, p=2.0e-06, 10/10)
+  Compute/Geom : ep=4.72, time=2.122s (1.56x), revs=369.6, k_eff(tr/te)=205.7/184.1, active_te=240.4/256, tr_sz_q[0,25,50,75,100]=[5.8, 19.1, 41.2, 68.1, 142.4]
+
+[4c. Ablation: Soft e-means (m_in=30, beta=12, r=16) + EB(15)]
+  KL (10 seeds): Train=2.29875+/-0.00129 | Val=2.67577+/-0.00181 | Test=2.66213+/-0.00134 | Gap(Te-Tr)=0.36338
+  vs Baseline  : -0.15945 (t=-126.5, p=6.1e-16, 10/10)
+  vs SimpleFixC: -0.04965 (t= -58.6, p=6.2e-13, 10/10)
+  Compute/Geom : ep=4.72, time=2.300s (1.69x), revs=0.1, k_eff(tr/te)=229.6/191.2, active_te=244.4/256, tr_sz_q[0,25,50,75,100]=[11.9, 29.3, 42.6, 58.9, 130.7]
+
+[5a. FINAL PRIMARY: Soft-HG e-means (arith, C_final)]
+  KL (10 seeds): Train=2.33820+/-0.00100 | Val=2.65417+/-0.00171 | Test=2.64043+/-0.00117 | Gap(Te-Tr)=0.30223
+  vs Baseline  : -0.18114 (t=-138.2, p=2.8e-16, 10/10)
+  vs SimpleFixC: -0.07134 (t= -85.1, p=2.2e-14, 10/10)
+  Compute/Geom : ep=4.72, time=2.348s (1.72x), revs=0.1, k_eff(tr/te)=232.5/208.1, active_te=250.3/256, tr_sz_q[0,25,50,75,100]=[12.5, 30.6, 43.6, 58.8, 122.6]
+
+[5b. FINAL VARIANT: Soft-HG e-means (geom_loc, C_ema)]
+  KL (10 seeds): Train=2.34782+/-0.00103 | Val=2.64991+/-0.00156 | Test=2.63647+/-0.00110 | Gap(Te-Tr)=0.28865
+  vs Baseline  : -0.18510 (t=-141.5, p=2.2e-16, 10/10)
+  vs SimpleFixC: -0.07531 (t= -97.1, p=6.6e-15, 10/10)
+  Compute/Geom : ep=4.72, time=2.351s (1.73x), revs=0.1, k_eff(tr/te)=232.3/207.4, active_te=250.1/256, tr_sz_q[0,25,50,75,100]=[12.2, 30.6, 43.7, 58.7, 122.6]
+
+Total verification runtime: 201.39s

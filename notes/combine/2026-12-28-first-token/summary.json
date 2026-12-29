@@ -1,0 +1,47 @@
+{
+  "model": "Qwen3.5-0.8B-Base",
+  "raw_rows": 9768,
+  "excluded_T2_unique": 864,
+  "items": 48,
+  "distinct_universal_cases": 448,
+  "local_rule_correct": 448,
+  "max_gap_dominant_vs_summed": 0.0012065680486239572,
+  "model_counts": {
+    "T1": {
+      "rows": 896,
+      "top_true": 896,
+      "top_correct": 408,
+      "mass_true": 895,
+      "mass_correct": 407,
+      "truth_true": 408
+    },
+    "T3": {
+      "rows": 896,
+      "top_true": 490,
+      "top_correct": 406,
+      "mass_true": 388,
+      "mass_correct": 410,
+      "truth_true": 488
+    },
+    "T0": {
+      "rows": 576,
+      "top_true": 521,
+      "top_correct": 463,
+      "mass_true": 469,
+      "mass_correct": 421,
+      "truth_true": 512
+    }
+  },
+  "top_confusion": {
+    "('T1', False, 'true')": 488,
+    "('T1', True, 'true')": 408,
+    "('T3', True, 'true')": 244,
+    "('T3', False, 'true')": 246,
+    "('T0', True, 'true')": 460,
+    "('T0', False, 'true')": 61,
+    "('T3', True, 'false')": 244,
+    "('T3', False, 'false')": 162,
+    "('T0', True, 'false')": 52,
+    "('T0', False, 'false')": 3
+  }
+}

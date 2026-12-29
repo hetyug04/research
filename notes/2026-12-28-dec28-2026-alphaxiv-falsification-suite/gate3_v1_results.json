@@ -1,0 +1,199 @@
+{
+  "axis": "bregman-ema-clustering-boundary",
+  "hardware": "local_cpu_20threads_torch_2.11.0+cpu_fp32",
+  "hardware_deviation": "Executed on local 20-core CPU pure IEEE fp32 instead of Colab L4 CUDA fp32 at identical full N=100k, d=128, K=64 spec.",
+  "config": {
+    "N": 100000,
+    "D": 128,
+    "K": 64,
+    "eps": 1e-06,
+    "B": 4096,
+    "epochs": 3,
+    "lloyd_iters": 30,
+    "alpha0_unrefit": 1.0,
+    "alpha0_null_grid": [
+      0.05,
+      0.2,
+      0.5
+    ],
+    "F_revive": 5,
+    "tau_R": 0.3,
+    "eps_cosine": 0.1,
+    "bootstrap_resamples": 10000
+  },
+  "stage0": {
+    "boundary_batch_check": {
+      "passed": true,
+      "nonfinite": 0,
+      "max_abs_err_vs_fp32_direct": 5.817413330078125e-05,
+      "max_abs_err_vs_fp64_direct": 5.851755069663511e-05,
+      "argmin_match_vs_fp32": 1.0,
+      "argmin_match_vs_fp64": 1.0,
+      "dkl_min": 1.4405691623687744,
+      "dkl_max": 13.080726623535156
+    },
+    "pilot": {
+      "seed": 999,
+      "data_meta": {
+        "l1_emp_vs_true_mu": 0.04955897129767681,
+        "l1_emp_vs_unif": 1.6791363267148256,
+        "frac_entries_near_eps": 0.8844823241233826,
+        "median_row_max": 0.4002578854560852,
+        "min_component_count": 219,
+        "max_component_count": 9409,
+        "min_pair_component_kl": 3.3989644050598145,
+        "kappa_min": 2.128699774370024,
+        "kappa_max": 19.05541717447709
+      },
+      "lloyd_div": 0.8453365564346313,
+      "lloyd_dead": 0,
+      "lloyd_s": 0.5289861001074314,
+      "ema_div": 0.8530805706977844,
+      "ema_dead": 0,
+      "ema_revivals": 3,
+      "ema_zero_ret": 0,
+      "ema_s": 0.3317280989140272,
+      "dR": 0.009160865224869651,
+      "total_s": 1.6141996998339891,
+      "peak_rss_mb": -1.0,
+      "nonfinite": 0
+    }
+  },
+  "stage1_pos_ctrl": {
+    "records": [
+      {
+        "seed": 100,
+        "lloyd_div": 165.31170654296875,
+        "lloyd_dead": 0,
+        "lloyd_s": 0.4879218991845846,
+        "ema_div": 128.23678588867188,
+        "ema_dead": 0,
+        "ema_revivals": 21,
+        "ema_zero_ret": 0,
+        "ema_drift_last": 0.01084024604111153,
+        "ema_s": 0.3013215996325016,
+        "dR": -0.22427280819740467,
+        "nonfinite": 0
+      },
+      {
+        "seed": 101,
+        "lloyd_div": 161.8875732421875,
+        "lloyd_dead": 0,
+        "lloyd_s": 0.4672839008271694,
+        "ema_div": 127.91542053222656,
+        "ema_dead": 0,
+        "ema_revivals": 14,
+        "ema_zero_ret": 0,
+        "ema_drift_last": 0.01184174533862712,
+        "ema_s": 0.29953519999980927,
+        "dR": -0.20985028084359397,
+        "nonfinite": 0
+      },
+      {
+        "seed": 102,
+        "lloyd_div": 150.96261596679688,
+        "lloyd_dead": 0,
+        "lloyd_s": 0.5122873988002539,
+        "ema_div": 128.35072326660156,
+        "ema_dead": 0,
+        "ema_revivals": 18,
+        "ema_zero_ret": 0,
+        "ema_drift_last": 0.011971830673821727,
+        "ema_s": 0.30467760004103184,
+        "dR": -0.1497847169339503,
+        "nonfinite": 0
+      },
+      {
+        "seed": 103,
+        "lloyd_div": 163.61492919921875,
+        "lloyd_dead": 0,
+        "lloyd_s": 0.46748000010848045,
+        "ema_div": 127.91535949707031,
+        "ema_dead": 0,
+        "ema_revivals": 26,
+        "ema_zero_ret": 0,
+        "ema_drift_last": 0.011216069862438019,
+        "ema_s": 0.30901889875531197,
+        "dR": -0.21819261773282544,
+        "nonfinite": 0
+      },
+      {
+        "seed": 104,
+        "lloyd_div": 163.5902862548828,
+        "lloyd_dead": 0,
+        "lloyd_s": 0.47574179992079735,
+        "ema_div": 127.8938980102539,
+        "ema_dead": 0,
+        "ema_revivals": 28,
+        "ema_zero_ret": 0,
+        "ema_drift_last": 0.01039810541244949,
+        "ema_s": 0.31347049959003925,
+        "dR": -0.21820603815688627,
+        "nonfinite": 0
+      }
+    ],
+    "mean_dR": -0.20406129237293213,
+    "nonfinite": 0,
+    "passed": true
+  },
+  "stage1_competence": {
+    "records": [
+      {
+        "seed": 200,
+        "lloyd_div": 0.4103632867336273,
+        "lloyd_acc": 0.75967,
+        "lloyd_dead": 3,
+        "ema_div": 0.21706998348236084,
+        "ema_acc": 1.0,
+        "ema_dead": 0,
+        "ema_revivals": 12,
+        "ema_zero_ret": 0,
+        "dR": -0.47102971805744387,
+        "nonfinite": 0,
+        "passed": false
+      },
+      {
+        "seed": 201,
+        "lloyd_div": 0.40461960434913635,
+        "lloyd_acc": 0.77186,
+        "lloyd_dead": 1,
+        "ema_div": 0.21715326607227325,
+        "ema_acc": 1.0,
+        "ema_dead": 0,
+        "ema_revivals": 14,
+        "ema_zero_ret": 0,
+        "dR": -0.46331501554013427,
+        "nonfinite": 0,
+        "passed": false
+      },
+      {
+        "seed": 202,
+        "lloyd_div": 0.32536399364471436,
+        "lloyd_acc": 0.85675,
+        "lloyd_dead": 2,
+        "ema_div": 0.21712517738342285,
+        "ema_acc": 1.0,
+        "ema_dead": 0,
+        "ema_revivals": 8,
+        "ema_zero_ret": 0,
+        "dR": -0.3326699277593831,
+        "nonfinite": 0,
+        "passed": true
+      }
+    ],
+    "nonfinite": 0,
+    "passed": false
+  },
+  "stage2_unrefit_kl": {},
+  "stage3_null_tune": {},
+  "stage3_null_confirm": {},
+  "gates": {
+    "boundary_batch_pass": true,
+    "pos_ctrl_pass": true,
+    "competence_pass": false,
+    "pass_instrument": false
+  },
+  "verdict_preliminary": "KC-1 INSTRUMENT-FAIL",
+  "peak_rss_mb": -1.0,
+  "total_elapsed_s": 11.626272099092603
+}

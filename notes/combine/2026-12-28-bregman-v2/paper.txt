@@ -1,0 +1,1142 @@
+PAGE 1
+Bregman e-means: Moving-Average Mini-Batch Clustering
+Beyond the Squared Euclidean Distance
+Anshul Shivhare1 Nikhil Kumar1 Alokendu Mazumder2 Punit Rathore2
+1Independent Researcher 2Indian Institute of Science (IISc), Bengaluru, India
+*Equal contribution
+Abstract
+We study whether the moving-average updates and empirical batch-size and step-size laws
+of e-means transfer from squared Euclidean distance to right-sided Bregman divergences. Our
+method, Bregman e-means, computes assignments by a matrix product and a per-centroid bias.
+For positive mass, the ratio of moving sums and counts exactly minimises the cost of a weighted
+assignment history between revivals. We retain the previous centroid at zero mass. For fixed
+assignments and positive-definite generator Hessian, the update is a Hessian-preconditioned
+gradient step. With full batches, frozen empty centroids and no revival or final averaging, we
+prove monotone descent of the nearest-centroid objective for all steps in (0,1]. We evaluate the
+mini-batch method on text, images, speech spectra and two synthetic mixtures, using Kullback–
+Leibler, Itakura–Saito and squared Euclidean losses. At a common budget of three nominal
+epochs, the median test objective was at or below that of 25 iterations of randomly initialised
+Bregman Lloyd in 14 of 15 configurations. The remaining gap was approximately 0.02% on
+LibriSpeech with 1024 centroids. The experiments apply the Euclidean scaling coefficients
+without refitting and show where alternative batch sizes, step sizes and initialisations improve
+results.
+1 Introduction
+Hard clustering with k centroids is still a basic tool for summarising, compressing and indexing large
+data sets: vector quantisation codebooks, inverted-file indexes, topic and vocabulary construction,
+and the tokenisers of discrete generative models are all built with it (Linde et al., 1980; Douze et al.,
+2024; van den Oord et al., 2017). Lloyd’s algorithm (Lloyd, 1982) spends a full pass over the data
+on every centroid update; mini-batch methods (MacQueen, 1967; Bottou and Bengio, 1995; Sculley,
+2010) update after every batch but, with cumulative averages, their effective step can decay too
+quickly. e-means (Bessa et al., 2026) addresses this with exponential moving averages of the cluster
+counts and sums, a cosine step schedule, mass-based revival of dying clusters, a final averaging pass,
+and power laws that set the batch size B and the peak step α from the problem size. The authors
+0
+report reaching the objective of 25 Lloyd iterations in a few epochs. Follow-ups extend the idea to
+fuzzy memberships (Tiwari and Rathore, 2026), diagonal Gaussian mixtures (Weiss, 2026a) and
+alternative revival rules (Weiss, 2026c,b).
+The original e-means scaling laws were fitted under squared Euclidean loss. Other data often
+call for different losses. Documents and images represented as histograms are compared with the
+KL divergence (Dhillon et al., 2003), the generalised I-divergence underlies Poisson models and non-
+negative factorisations, and speech and audio power spectra are quantised under the Itakura–Saito
+divergence, a classical spectral distortion (Linde et al., 1980; Gray et al., 1980; Févotte et al., 2009).
+1
+PAGE 2
+All three are Bregman divergences, and Banerjee et al. (2005) showed that Lloyd’s algorithm carries
+over to the whole Bregman family unchanged, because the arithmetic mean minimises the cost for
+fixed right-sided assignments. We ask whether the moving averages, schedule and, in particular, the
+scaling laws fitted on Euclidean data also work well for KL and IS.
+We answer the question with a method, an analysis and an empirical study.
+• Method (Section 4). Bregman e-means combines moving counts and sums with conjugate-
+score assignments (Proposition 1), a cosine schedule, mass-based revival and final averaging. For
+normalised sparse histograms, smoothing can be applied algebraically to scores and sums.
+• Analysis (Section 5). We characterise the weighted history between revivals and the pre-
+conditioned update for a fixed cell. We distinguish domain preservation from the existence of
+infeasible plain gradient steps. Under the conditions of Theorem 1, the full-batch update is a
+damped Lloyd iteration with the same centroid fixed points as Lloyd.
+• Experiments (Section 6). On seven data sets with 4 ≤ k ≤ 1024 and up to 920,596 training
+points, we compare with Bregman Lloyd, a tuned mini-batch baseline and two gradient-based
+procedures. We evaluate the Euclidean scaling laws, ablate components and report numerical
+consistency checks (Appendix D).
+The centroid identities are independent of the empirical question of how well the fitted laws transfer.
+2 Related work
+Mini-batch k-means and e-means. Online k-means goes back to MacQueen (1967); Bottou and
+Bengio (1995) analysed it as a Newton-like stochastic method, Sculley (2010) made the mini-batch
+version popular, and later work studied nested batches (Newling and Fleuret, 2016), convergence
+rates (Tang and Monteleoni, 2017) and stale-centroid effects (Zhu et al., 2024). e-means (Bessa et al.,
+2026) replaced the cumulative averages by moving averages with fitted scaling laws; its reference
+implementation also has spherical and balanced modes (Faiss developers, 2026). Follow-ups extend it
+to fuzzy c-means (Tiwari and Rathore, 2026) and to diagonal Gaussian mixtures with an online-EM
+update (Weiss, 2026a, miniREM), study the revival rule (Weiss, 2026c,b; Moroni and Pascali, 2026),
+give counterexamples to its guarantees (Assylbekov, 2026), and target bounded memory (Zhu, 2026).
+Mini-batch updates have also been designed for kernel k-means (Jourdan and Schwartzman, 2024).
+We focus on the transfer of the Euclidean e-means laws to hard Bregman clustering.
+Clustering with Bregman divergences. Banerjee et al. (2005) established Bregman hard
+clustering and a correspondence between regular Bregman divergences and regular exponential
+families. KL clustering of word distributions predates it (Dhillon et al., 2003), and IS quantisation
+of spectra goes back to Linde et al. (1980) and Gray et al. (1980). Subsequent work gave seeding
+and approximation guarantees (Nock et al., 2008; Ackermann et al., 2010), coresets (Ackermann and
+Blömer, 2009) and online coresets (Chhaya et al., 2020), sided and symmetrised centroids (Nielsen
+and Nock, 2009), and annealing-based variants (Vellal et al., 2022). Software for large-scale Bregman
+clustering is available (Burns, 2024). ?, Corollary 2 use a ratio of moving first moments and masses
+in online Bregman annealing with soft assignments. Here we use hard assignments and evaluate the
+e-means schedules and scaling coefficients. ? study local optimality for modified Bregman Lloyd
+iterations.
+2
+PAGE 3
+Online EM and natural gradients. For suitable scaled exponential families, hard assignments
+arise in a small-variance limit away from ties. Moving sufficient statistics also appear in online
+EM (Neal and Hinton, 1998; Sato, 2001; Cappé and Moulines, 2009; Liang and Klein, 2009). Sato
+(2001) related online EM to natural gradients (Amari, 1998). Related interpretations connect mirror
+descent, information geometry and EM (Raskutti and Mukherjee, 2015; Kunstner et al., 2021).
+Nguyen et al. (2020) analyse mini-batch EM for exponential-family mixtures. Proposition 4 concerns
+the corresponding fixed-cell calculation for hard assignments.
+3 Background
+Bregman divergences. Let ϕ : Ω → R be strictly convex and differentiable on an open convex
+set Ω ⊆ Rd. The Bregman divergence (Bregman, 1967) of x ∈ Ω from c ∈ Ω is
+D (x,c) = ϕ(x)−ϕ(c)−⟨∇ϕ(c), x−c⟩ ≥ 0, (1)
+ϕ
+with equality if and only if x = c. It is in general neither symmetric nor a metric. The squared
+Euclidean distance (ϕ = ∥x∥2), the Mahalanobis distance, the Kullback–Leibler (KL) divergence
+between distributions and the Itakura–Saito (IS) divergence between power spectra (Gray et al.,
+1980) are all Bregman divergences (Table 1). Bregman divergences are in bijection with regular
+exponential families: the KL divergence corresponds to multinomial (and, unnormalised, Poisson)
+data and IS to Gamma/exponential-distributed spectral coefficients (Banerjee et al., 2005; Févotte
+et al., 2009).
+Hard Bregman clustering. Given X = {x ,...,x } ⊂ Ω and k, the objective is the mean
+1 n
+distortion
+1 n
+L(C) = ∑︂minD (x ,c ). (2)
+ϕ i j
+n j≤k
+i=1
+Banerjee et al. (2005) showed that Lloyd’s algorithm (Lloyd, 1982) carries over unchanged: alternate
+nearest-centroid assignment (under D ) with replacing each centroid by the arithmetic mean of
+ϕ
+its cell, because the mean minimises the within-cluster divergence for every Bregman divergence
+and only for those (Lemma 1). We call this batch algorithm Bregman Lloyd. The same papers
+established the k-means++ seeding with the divergence as potential (Nock et al., 2008; Ackermann
+et al., 2010).
+e-means. e-means (Bessa et al., 2026) replaces the cumulative averages of mini-batch k-means
+(MacQueen, 1967; Sculley, 2010) by exponential moving averages. For each cluster it keeps a count
+N and a sum S , and after assigning a batch of B points it sets
+j j
+N ← (1−α)N +αn , S ← (1−α)S +αs , c = S /N , (3)
+j j j j j j j j j
+where n and s are the count and the sum of the batch points assigned to j. The step α decays on
+j j
+a cosine from α to α /10; clusters whose count drops below a tenth of the mean are revived by
+0 0
+splitting a donor drawn in proportion to its count; after the last pass each centroid is replaced by
+the mean of the points that pass assigned to it. The batch size B and the peak step α come from
+0
+power laws in (k,n,T), fitted for the squared Euclidean distance.
+3
+PAGE 4
+Table 1: Divergences used in this paper. All assignments reduce to a maximum inner product with
+a per-centroid bias (Proposition 1); the transform c ↦→ (θ,ϕ∗(θ)) costs O(kd) per update.
+Divergence ϕ(x) Ω D (x,c) θ =∇ϕ(c) ϕ∗(θ)
+ϕ
+Squared Euclidean ∥x∥2 Rd ∥x−c∥2 2c ∥c∥2
+I K ta L k / ur g a e – n S . a I ito − ∑︁ ∑︁ v x v v l l o o g g x x v v −x v R R d > d > 0 0 ∑︁ ∑︁ v v x x cv v v l − og lo x c gv v x c − v v x − v 1 +c v l − o 1 g / c c − ∑︁ d v + c v ∑︁ (= v l 1 og o c n v simplex)
+Algorithm 1 Bregman e-means. Differences from e-means are marked ▷; everything else is the
+e-means recipe.
+Require: data X ⊂ Ω, k, epochs T, divergence ϕ (via ∇ϕ and ϕ∗)
+1: (B,α 0 ) ← e-means scaling laws at (n,k,T,d); M ← ⌊T⌊n/B⌋⌉
+2: c j ← k distinct random points of X; N j ← 10−10; S j ← N j c j
+3: for t = 0,...,M −1 do
+4: B ← next B points of a fresh random permutation; α ← α 0 (︁0.1+0.9· 2 1(1+cos M πt))︁
+5: θ j ← ∇ϕ(c j ), b j ← −ϕ∗(θ j ) ▷ O(kd) dual transform
+6: a(x) ← argmax j ⟨x,θ j ⟩+b j for x ∈ B ▷ one B×d×k GEMM
+7: n j ← |{x : a(x) = j}|; s j ← ∑︁ a(x)=j x
+8: N j ← (1−α)N j +αn j ; S j ← (1−α)S j +αs j ; c j ← S j /N j
+9: if (t+1) mod 5 = 0 then revive clusters with N j < 0.1N ¯ by splitting donors c ↦→ c⊙(1±δ),
+then project to Ω ▷ projection
+10: end if
+11: duringthelastpass, accumulaten j ,s j into(N j last,S j last)(resetforaclusterwhenitisrevived)
+12: end for
+13: return c j = S j last/N j last (or S j /N j if empty) exact Bregman centroids, Prop. 7
+4 Bregman e-means
+Bregman e-means (Algorithm 1) keeps the e-means update, schedule, revival, finalisation and scaling
+laws unchanged, and changes only how a point is assigned. The reason no other change is needed is
+Proposition 2: the ratio S /N is already the exact Bregman centroid of the exponentially weighted
+j j
+points of the cluster, for every ϕ at once.
+Assignment as a biased inner-product search. A naive implementation evaluates D (x,c )
+ϕ j
+for all pairs, which for KL and IS costs Bkd logarithms or divisions. Instead we use the convex
+conjugate ϕ∗:
+Proposition 1 (Conjugate scores). For θ = ∇ϕ(c ), D (x,c ) = ϕ(x)− (︁ ⟨x,θ ⟩−ϕ∗(θ ))︁ . Hence
+j j ϕ j j j
+argmin D (x,c ) = argmax ⟨x,θ ⟩−ϕ∗(θ ), and the minimum divergence is ϕ(x) minus the best
+j ϕ j j j j
+score.
+The scores of a batch are a single B×d by d×k matrix product plus a bias, exactly the operation
+that e-means and Faiss already optimise for the squared Euclidean case (Douze et al., 2024; Bessa
+et al., 2026). The transform from c to (θ ,ϕ∗(θ )) costs kd logarithms or reciprocals per update,
+j j j
+negligible next to the Bkd product once B ≫ 1. For KL on the simplex the bias is constant and
+the search is a plain maximum inner product with logc .
+j
+4
+PAGE 5
+Domain handling. ForKLthepointsmustlieintheopensimplex. Sparsehistograms(documents,
+images) have zeros, so we cluster the smoothed points x˜ = (1−λ)x/∥x∥ +λu with u uniform and
+1
+λ = 0.1 (Jelinek–Mercer smoothing). Smoothing commutes with averaging, so it can be applied on
+the fly to sparse rows (Appendix A). For IS we add a floor of 10−4 to gain-normalised power spectra.
+The moving averages never leave the domain (Proposition 2); the only step that needs a projection
+is the multiplicative perturbation of a revival split, after which KL centroids are renormalised to
+the simplex.
+Complexity. Per update: O(Bkd) for the scores, O(Bd) for the cluster sums and O(kd) for the
+dual transform, i.e. the cost of Euclidean e-means up to the last term. An epoch therefore costs
+about one Bregman Lloyd iteration, and we report budgets in epochs as in Bessa et al. (2026);
+Section 6 also reports wall-clock time with the same assignment code for every method.
+5 Analysis
+This section collects the properties that make the moving-average update the right optimiser for
+Bregman clustering. Proofs are in Appendix A; every statement is also checked numerically on the
+datasets of Section 6 (Appendix D, Table 9). Throughout, ϕ is strictly convex on an open convex
+set Ω ⊆ Rd and twice continuously differentiable there, with ∇2ϕ(c) ≻ 0; the data lie in Ω. For the
+KL divergence we take ϕ(x) = ∑︁ x logx −x on Ω = Rd , whose Bregman divergence is the
+v v v v >0
+generalised I-divergence ∑︁ x log(x /c )−x +c ; it equals KL(x∥c) whenever x and c lie on the
+v v v v v v
+probability simplex, which is always the case for our (smoothed) data and for every moving-average
+centroid (Proposition 2).
+5.1 The moving average computes an exact Bregman centroid
+Lemma 1 (Bregman centroid; weighted form of Banerjee et al., 2005, Prop. 1). Let x ,...,x ∈ Ω
+1 m
+and weights w ≥ 0 with W = ∑︁ w > 0, and let µ = W−1∑︁ w x . For every c ∈ Ω,
+i i i i i i
+m m
+∑︂ w D (x ,c) = ∑︂ w D (x ,µ) + W D (µ,c). (4)
+i ϕ i i ϕ i ϕ
+i=1 i=1
+Consequently µ is the unique minimiser of c ↦→ ∑︁ w D (x ,c).
+i i ϕ i
+Proposition 2 (Moving-average centroids). Consider updates t = 1,...,τ of Equation (3) with
+steps α ∈ (0,1] and no revival in between, started from N = ε, S = εc0 with c0 ∈ Ω. Let
+t j j j j
+ω = α ∏︁τ (1−α ) and ω = ε∏︁τ (1−α ). Then cτ = S /N is the weighted mean of c0
+t t r=t+1 r 0 r=1 r j j j j
+(weight ω ) and of every point x assigned to cluster j in batch t (weight ω ). Hence
+0 t
+(i) cτ lies in the convex hull of {c0} and the data, hence in Ω (on the simplex for KL);
+j j
+(ii) cτ = argmin ω D (c0,c)+∑︁ ω ∑︁ D (x,c): the centroid is the exact Bregman centroid
+j c 0 ϕ j t≤τ t x∈Bt ϕ
+j
+of an exponentially weighted history of its points.
+Proposition 2 is why the update of e-means needs no change: its ratio of two moving averages is,
+for every Bregman divergence simultaneously, the minimiser of the weighted within-cluster cost. The
+same is false for divergences that are not Bregman, which is why spherical, fuzzy or median-based
+variants need a normalisation, a membership weight or a different estimator.
+Proposition 3 (Lloyd as a special case). With B = n and α = 1, every update of Algorithm 1
+t
+(withoutschedule, revivalandfinalisation)isoneiterationofbatchBregmanhardclustering(Banerjee
+et al., 2005, Algorithm 1).
+5
+PAGE 6
+5.2 The update is a natural-gradient step, and plain gradient steps are not safe
+Let B be the points of the current batch assigned to cluster j, n = |B | > 0, m their mean, and
+j j j j
+F (c) = ∑︁ D (x,c) the batch cost of the cluster. Since c = S /N , the update (3) can be
+j x∈Bj ϕ j j j
+written
+αn
+c+ = (1−λ )c +λ m , λ = j ∈ (0,1]. (5)
+j j j j j j (1−α)N +αn
+j j
+Proposition 4 (Preconditioned gradient form). ∇F (c) = −n ∇2ϕ(c)(m −c), and therefore
+j j j
+λ
+c+ = c − j [︁ ∇2ϕ(c )]︁−1 ∇F (c ). (6)
+j j n j j j
+j
+The moving-average update is a gradient step on the batch cost, preconditioned by the inverse Hessian
+of ϕ at the centroid, with a step size λ /n that does not depend on ϕ.
+j j
+When ϕ is the convex conjugate of the log-partition function of an exponential family (the
+bijection of Banerjee et al., 2005), ∇2ϕ(c) is the Fisher information in the mean parameterisation,
+so (5) is a natural-gradient step (Amari, 1998); the same observation was made for online EM by
+Sato (2001). The practical consequence is that one step-size rule can serve every divergence: the
+curvature of ϕ is absorbed by the preconditioner. A plain gradient step c−η∇F (c) has no such
+j
+invariance, and for divergences with a boundary it is not even safe:
+Proposition 5 (Gradient steps leave the domain). For the KL (generalised I-) and Itakura–Saito
+divergences and for every step size η > 0 there are clusters for which the gradient step c−η∇F (c)
+j
+has a non-positive coordinate, where D is undefined. The moving-average step (5) never leaves Ω.
+ϕ
+For the squared Euclidean distance the analogue is overshoot past m (Bessa et al., 2026,
+j
+Appendix F.2); for KL and Itakura–Saito it is worse, because the iterate becomes infeasible and
+must be projected or clipped, which changes the objective being optimised.
+5.3 Monotone descent of full-batch moving averages
+ThedivergenceD (m,·)isnot convexinitssecondargumentingeneral(forItakura–Saito,∂2(m/c−
+ϕ c
+log(m/c)−1) = (2m−c)/c3 < 0 for c > 2m), so damping a Lloyd step does not obviously reduce
+the cost. It does:
+Lemma 2. For m,c ∈ Ω, the map λ ↦→ D (︁ m, c+λ(m−c))︁ is non-increasing on [0,1], and strictly
+ϕ
+decreasing if m ̸= c.
+Theorem 1 (Monotone descent). Let B = n, no revival, and any steps α ∈ (0,1]. Write Ct for
+t
+the centroids before update t and L(C) = 1 ∑︁ min D (x ,c ). Then L(Ct+1) ≤ L(Ct) for every t,
+n i j ϕ i j
+with equality only if Ct+1 = Ct. In particular L(Ct) converges.
+Proposition 6 (Fixed points). With B = n and any α ∈ (0,1], C is a fixed point of the moving-
+average map if and only if every centroid with a non-empty cell equals the mean of its cell, i.e. if
+and only if C is a fixed point of Lloyd’s iteration.
+Theorem 1 and Proposition 6 say that, for any Bregman divergence, the moving average is a
+damped Lloyditeration: ithasthesamestationarypointsandkeepsLloyd’sdescentpropertyforevery
+step size. With B < n the batch statistics are unbiased up to a common factor, E[s ] = B ∑︁ x
+j n i∈Aj i
+andE[n ] = B|A |forthe currentcellsA , so themini-batchalgorithmisa stochasticapproximation
+j n j j
+of the damped iteration (Robbins and Monro, 1951; Cappé and Moulines, 2009). We do not claim a
+6
+PAGE 7
+convergence guarantee for it: like e-means and miniREM (Weiss, 2026a), its benefit is empirical,
+and the noise of small batches is what lets it leave the poor fixed points that Lloyd stops at (Bessa
+et al., 2026, Appendix C.2).
+Proposition 7 (Finalisation). Let A be the points recorded for cluster j during the last pass
+j
+(after its last revival). The finalised centroids c = mean(A ) minimise ∑︁ ∑︁ D (x,c ) over all
+j j j x∈Aj ϕ j
+centroid sets; in particular this recorded cost is no larger than that of the moving-average centroids.
+6 Experiments
+We ask five questions. (i) With the e-means scaling laws used unchanged, how many epochs does
+Bregman e-means need to match 25 iterations of Bregman Lloyd, the reference budget of Bessa
+et al. (2026), across divergences, data types and k (Sections 6.2 and 6.3)? (ii) How far is the law’s
+step from the best step for a Bregman divergence (Section 6.4)? (iii) Do gradient methods on the
+same objective do as well (Section 6.5)? (iv) Which parts of the recipe matter (Section 6.6)? (v) Is
+the result only faster, or also better than Lloyd run to convergence (Section 6.7)?
+6.1 Setup
+Data. Seven public or synthetic data sets with the divergence that matches their generative model
+(Table 8, Appendix B): word counts of 20 Newsgroups and RCV1 (KL), MNIST images read as
+distributions over pixels (KL), short-time power spectra of the Free Spoken Digit Dataset and
+LibriSpeech (Itakura–Saito), and Dirichlet and Gamma mixtures with 100 components (KL and IS).
+MNIST with the squared Euclidean distance checks that our implementation behaves like Euclidean
+e-means. The number of clusters ranges from k=4 to k=1024, and the training sets from 1.2×104
+to 9.2×105 points.
+Methods and protocol. Bregman e-means uses the e-means batch and step laws, schedule,
+revival and finalisation exactly as published; nothing is tuned. Baselines are Bregman Lloyd from
+the same random initial centroids, Lloyd++ from greedy Bregman k-means++ seeding, Sculley’s
+mini-batch algorithm with batch size and revival tuned on the validation set, and projected SGD
+and Adam with tuned learning rates (Section 6.5); details are in Appendix C. A budget of T epochs
+means T passes over the training set; one epoch of e-means costs about one Lloyd iteration. We
+report the mean divergence to the nearest centroid on held-out test data, relative to Lloyd after 25
+iterations (Lloyd@25) from the same initial centroids, as the median over 10 seeds (3 for RCV1 and
+LibriSpeech, 1 for RCV1 with k=1024). T⋆ is the smallest budget on our grid at which the median
+e-means objective is at or below Lloyd@25. All runs used one laptop CPU (Appendix C).
+6.2 Main results
+Table 2 and Figure 1 answer question (i). On every small configuration, Bregman e-means
+reaches the Lloyd@25 objective within 3 epochs: after 1.5–3 epochs on the real data sets
+(8–17× fewer passes than Lloyd) and after half an epoch on the synthetic mixtures, where Lloyd
+from random seeds stops early in a poor local optimum. At equal cost Lloyd is far behind: after 5
+iterations it is 0.4–3.8% above its own 25-iteration objective on real data, while e-means after 3
+epochs is already below it. The paired comparison at T=5 (Table 11) favours e-means on 10 of 10
+seeds for both FSDD configurations and on 9 of 10 for 20NG with k=20 (Wilcoxon p ≤ 0.004); on
+MNIST the two methods reach nearly the same objective (differences below 0.1% with k=10). With
+7
+PAGE 8
+Table 2: Test objective of Bregman e-means after T epochs and of the baselines, in % relative to
+Bregman Lloyd after 25 iterations from the same initial centroids (median over seeds; negative is
+better, bold marks e-means at or below Lloyd@25). T⋆: epochs e-means needs to reach Lloyd@25;
+speed-ups are 25/T⋆ in epochs and the ratio of median running times. Lloyd++ is not run on the
+two large data sets (Appendix C). The training objective is in Table 10, absolute values and paired
+tests in Table 11.
+Bregmane-meansafterT epochs(%) speed-up baselines(%)
+Dataset Div. n d k T=1 T=2 T=3 T=5 T⋆ epochs wall Lloyd@10 Lloyd++@25 Sculley@5
+20NG KL 11,920 2000 20 +3.12 +0.95 −0.32 −0.89 3 8.3× 7.0× +0.09 −0.40 −0.76
+20NG KL 11,920 2000 256 +8.40 +2.84 −0.33 −0.17 3 8.3× 3.6× +0.11 −0.11 −2.47
+RCV1 KL 784,398 5000 4 +0.07 −0.01 −0.02 −0.03 2 12.5× 14.0× +0.17 – +0.52
+RCV1 KL 784,398 5000 256 +1.06 −0.08 −0.32 −0.13 2 12.5× 14.0× +0.54 – +0.89
+RCV1 KL 784,398 5000 1024 +1.30 +0.01 −0.74 −0.83 3 8.3× 8.1× +0.39 – +0.43
+MNIST KL 55,000 784 10 +0.63 −0.05 −0.02 −0.06 2 12.5× 12.9× +0.71 +0.27 +1.61
+MNIST KL 55,000 784 256 +0.98 +0.16 −0.13 −0.19 3 8.3× 4.9× +0.42 −0.20 +0.94
+FSDD IS 57,424 129 64 +0.89 −0.30 −0.43 −0.74 2 12.5× 6.1× +1.26 −0.67 +1.15
+FSDD IS 57,424 129 256 +0.82 −0.45 −1.02 −1.20 1.5 16.7× 7.2× +1.14 −1.31 +1.05
+LibriSpeech IS 920,596 257 256 +0.68 +0.01 −0.42 −0.44 3 8.3× 4.7× +1.51 – +1.71
+LibriSpeech IS 920,596 257 1024 +0.99 +0.43 +0.02 −0.36 5 5.0× 4.2× +1.25 – +1.44
+Dirichletmix. KL 200,000 64 100 −2.78 −0.24 −0.25 −0.28 0.5 50.0× 32.8× +0.00 −7.93 −0.78
+Gammamix. IS 200,000 64 100 −13.13 −6.91 −7.64 −4.11 0.5 50.0× 29.9× +0.00 −29.39 −3.94
+MNIST(ℓ2) ℓ2 55,000 784 10 +0.04 −0.03 −0.09 −0.10 1.5 16.7× 9.6× +0.21 −0.31 +0.53
+2 2
+MNIST(ℓ2) ℓ2 55,000 784 256 +0.77 +0.14 −0.14 −0.19 3 8.3× 5.3× +0.40 −0.27 +0.90
+2 2
+the squared Euclidean distance on MNIST, e-means reaches Lloyd@25 after 1.5 epochs for k=10
+(where the two are statistically indistinguishable at T=5) and after 3 epochs for k=256 (where it is
+better on all 10 seeds at T=5), in line with the Euclidean results of Bessa et al. (2026); this checks
+our implementation rather than adding a result. The median wall-clock speed-up to reach Lloyd@25
+is 3.6–13× on the real data sets; these times were measured on a shared laptop and are indicative
+only.
+Baselines. Validation-tuned Sculley mini-batch is 0.5–1.6% worse than Lloyd@25 after 5 epochs
+on MNIST (both distances) and FSDD, where e-means is better, confirming the motivation of
+e-means: cumulative averages make the step decay too early. It is better than e-means on 20NG
+with k=256 (discussed below), slightly better on the Dirichlet mixture (−0.8% against −0.3% at
+T=5) and comparable on the Gamma mixture. Lloyd++ improves on Lloyd by up to 1.3% on real
+data and by 8% and 29% on the synthetic mixtures. These large gains come from the seeding, not
+the optimiser: started from the same k-means++ centroids, e-means after 3 epochs is at most 0.3%
+worse than Lloyd++ after 25 iterations, and better or equal on four of the six configurations (last
+row of Table 6), while exact Bregman k-means++ seeding itself costs k passes over the data.
+Where it helps least. 20NG with k=256 has only 47 documents per cluster in 2,000 dimensions.
+There e-means lowers the training objective by 5.5% at T=5 (Table 10) but the held-out objective
+by only 0.2%, and tuned Sculley generalises better (−2.5%); the cumulative average, which stops
+moving early, acts as a regulariser. The same configuration is the only one where finalisation slightly
+hurts held-out quality (Table 6). On the synthetic mixtures, e-means is best at 1–3 epochs and
+gets worse with more epochs (Gamma: −13% at T=1, −4% at T=5): the throughput law grows
+the batch with T, and with batches of 1.6×104 or more of 2×105 points the update approaches
+Lloyd’s and inherits its local optima.
+8
+PAGE 9
+1
+0
+100 101
+epochs
+)%(
+52@dyolL
+sv
+tset
+RCV1, k=256 RCV1, k=1024 LibriSpeech, k=256 LibriSpeech, k=1024
+2
+2
+1
+1 1
+0
+0 0
+−1
+100 101 100 101 100 101
+epochs epochs epochs
+1
+0
+100 101
+epochs
+)%(
+52@dyolL
+sv
+tset
+MNIST, k=256 FSDD, k=256 20NG, k=256 Gamma mix., k=100
+2 0
+5 −10
+0
+−20 0
+−30
+100 101 100 101 100 101
+epochs epochs epochs
+0
+−5
+100 101
+epochs
+)%(
+52@dyolL
+sv
+tset
+Dirichlet mix., k=100 20NG, k=20 MNIST, k=10 FSDD, k=64
+2 2
+2
+1 1
+0 0
+0
+100 101 100 101 100 101
+epochs epochs epochs
+Bregman e-means Bregman Lloyd Bregman Lloyd + k-means++ Sculley mini-batch
+Figure 1: Test objective relative to Lloyd@25 versus epochs (log scale). Lines: Lloyd and Lloyd++
+after each iteration; markers: separate e-means and Sculley runs at each budget (median and
+interquartile range over seeds). Values above the top of a panel are clipped.
+External metrics. When k equals the number of classes, the partitions found by e-means agree
+with the labels at least as well as Lloyd’s on the small data sets (Table 3): on 20NG (k=20) NMI
+rises from 0.418 (Lloyd) and 0.431 (Lloyd++) to 0.449 after 3 epochs and 0.470 after 5, and on
+MNIST and the mixtures the scores are within one standard deviation of Lloyd’s. On RCV1 with
+k=4 the agreement is lower at the same objective (NMI 0.40±0.06 after 5 epochs against 0.44±0.03
+for Lloyd@25, three seeds), and so is that of tuned Sculley (0.38±0.07). The objective, not the
+labels, is what these methods optimise, and on the synthetic mixtures seeding again dominates.
+6.3 Large data sets
+RCV1 (784,398 documents, 5,000 terms, KL) and LibriSpeech dev-clean (920,596 frames, 257
+frequency bins, IS) are 14 to 77 times larger than the other real data sets. The e-means laws use
+batches of 65,536 points with α = 1 at T=5 on both. Table 2 and Figure 2 give the results.
+0
+• RCV1. e-means reaches Lloyd@25 after 2 epochs for k=4 and k=256, 12.5 times fewer passes.
+9
+PAGE 10
+Table 3: Agreement with ground-truth labels when k equals the number of classes (mean ± standard
+deviation over seeds, training set). For RCV1, only the singly-labelled documents are scored.
+Lloyd,25it. Lloyd+k-means++,25it. e-means,T=3epochs
+Dataset Div. NMI ARI ACC NMI ARI ACC NMI ARI ACC
+20NG(k=20) KL 0.418±0.010 0.262±0.016 0.367±0.030 0.431±0.012 0.276±0.017 0.397±0.026 0.449±0.014 0.270±0.027 0.406±0.029
+RCV1(k=4) KL 0.436±0.029 0.407±0.044 0.678±0.021 – – – 0.406±0.058 0.358±0.086 0.659±0.047
+MNIST(k=10) KL 0.522±0.020 0.371±0.025 0.528±0.034 0.514±0.021 0.364±0.030 0.515±0.033 0.525±0.020 0.374±0.024 0.529±0.033
+Dirichletmix.(k=100) KL 0.975±0.004 0.869±0.019 0.842±0.023 0.989±0.004 0.943±0.022 0.933±0.027 0.976±0.003 0.875±0.016 0.849±0.016
+Gammamix.(k=100) IS 0.951±0.008 0.737±0.038 0.719±0.040 0.992±0.003 0.953±0.018 0.946±0.019 0.959±0.007 0.780±0.041 0.757±0.032
+MNIST(ℓ2)(k=10) ℓ2 0.494±0.020 0.378±0.026 0.553±0.041 0.487±0.013 0.366±0.021 0.536±0.032 0.496±0.020 0.379±0.027 0.555±0.041
+2 2
+1
+0
+102
+wall-clock (s)
+)%(
+52@dyolL
+sv
+tset
+RCV1, k=256 RCV1, k=1024 LibriSpeech, k=256 LibriSpeech, k=1024
+2 2
+1
+1 1
+0
+0 0
+−1
+102 101 101
+wall-clock (s) wall-clock (s) wall-clock (s)
+Bregman e-means Bregman Lloyd Sculley mini-batch
+Figure 2: Test objective relative to Lloyd@25 versus wall-clock time on the large data sets (median
+and interquartile range over 3 seeds; one seed for RCV1 with k=1024). Line: Lloyd after each
+iteration; markers: separate e-means and Sculley runs at each budget. Times were measured on a
+shared laptop and are indicative only.
+It is 14 times faster in wall-clock time: Lloyd@25 takes 230 and 375 seconds, e-means 16 and
+27. After 5 iterations, Lloyd is still 0.9% and 1.4% above its 25-iteration objective. With k=4
+the differences are small: e-means is within 0.07% of Lloyd@25 at every budget, because four
+clusters of about 200,000 documents are estimated accurately from a fraction of the data. At
+T=5, e-means is better than Lloyd@25 on 2 of 3 seeds for both values of k. With k=1024 (one
+seed), it needs 3 epochs and is 8.1 times faster (96 against 779 seconds); at T=5 it is 0.8% below
+Lloyd@25, while Lloyd after 5 iterations is 1.2% above it and tuned Sculley after 5 epochs 0.4%
+above it.
+• LibriSpeech. e-means reaches Lloyd@25 after 3 epochs with k=256 (8.3 times fewer passes, 4.7
+times faster). With k=1024 it needs 5 epochs on the test objective and 3 on the training objective
+(Table 10); at 3 epochs it is 0.02% above Lloyd@25 on test data. This is the only configuration
+in the paper that needs more than 3 epochs. At T=5, e-means is better than Lloyd@25 on 3
+of 3 seeds for both values of k. Lloyd after 5 iterations is 3.4% and 3.1% above its 25-iteration
+objective, and tuned Sculley after 5 epochs is 1.7% and 1.4% above it.
+• Cost per epoch. One epoch of e-means costs about one Lloyd iteration on RCV1 (0.9 to 1.0)
+and 1.2 to 1.8 on LibriSpeech, so the wall-clock speed-up there (4.2 to 4.7 times) is smaller than
+the speed-up in passes.
+• Laws and components. The scaling laws transfer to both data sets without loss: with k=256,
+the law’s step is the best of the six multipliers at T=2 and T=5 on both (Table 4). In the
+ablation (Table 6), revival is again the component that matters (+2.8% on RCV1, +2.1% on
+LibriSpeech without it); the cosine decay and the last-pass finalisation change the objective by at
+10
+PAGE 11
+Table 4: Transfer of the e-means step law. For each configuration and budget, the peak step is
+multiplied by {1, 1, 1,1,2,4} (clipped at 1) with the law’s batch size; we report the multiplier with
+8 4 2
+the best validation objective and the test-objective regret of the law’s step (multiplier 1) relative to
+that choice and to the best multiplier on the test set (median over 3 seeds).
+Config T law α best multiplier (val.) regret vs. val.-selected (%) regret vs. test oracle (%)
+0
+20NG k=20 2 1.000 0.5× +2.63 +2.82
+20NG k=20 5 1.000 1× +0.00 +0.00
+20NG k=256 2 0.327 0.125× +1.85 +1.85
+20NG k=256 5 0.563 0.5× −0.16 +0.00
+RCV1 k=256 2 1.000 1× +0.00 +0.00
+RCV1 k=256 5 1.000 1× +0.00 +0.00
+MNIST k=10 2 1.000 0.5× −0.04 +0.00
+MNIST k=10 5 1.000 0.5× −0.01 +0.00
+MNIST k=256 2 0.645 1× +0.00 +0.08
+MNIST k=256 5 1.000 0.5× +0.04 +0.04
+FSDD k=64 2 1.000 1× +0.00 +0.00
+FSDD k=64 5 1.000 0.5× +0.04 +0.04
+FSDD k=256 2 0.633 1× +0.00 +0.00
+FSDD k=256 5 1.000 1× +0.00 +0.00
+LibriSpeech k=256 2 1.000 1× +0.00 +0.00
+LibriSpeech k=256 5 1.000 1× +0.00 +0.00
+Dirichlet mix. k=100 2 1.000 0.25× +1.25 +1.25
+Dirichlet mix. k=100 5 1.000 0.25× +1.72 +1.72
+Gamma mix. k=100 2 1.000 1× +0.00 +0.00
+Gamma mix. k=100 5 1.000 1× +0.00 +0.21
+MNIST (ℓ2) k=256 2 0.645 1× +0.00 +0.00
+2
+MNIST (ℓ2) k=256 5 1.000 0.5× −0.15 +0.00
+2
+most 0.2%; and the smaller batches of the quality law are slightly better (−0.16% and −0.08%).
+6.4 Do the Euclidean scaling laws transfer?
+Table 4 sweeps the peak step around the law. On MNIST and FSDD the law’s step is within 0.1%
+of the best multiplier in every case. On 20NG the regret is up to 2.8% at T=2 but vanishes at T=5,
+and on the Dirichlet mixture it is 1.3–1.7%, the best step being four times smaller than the law’s.
+For small n the law often saturates at α =1, so the remaining freedom is mostly in smaller steps.
+0
+The batch-size law matters more than the step law on the synthetic mixtures: the “quality” batch
+law, which e-means uses for d ≤ 16 and whose batches are 8 times smaller, improves the Gamma
+mixture by 13% (Table 6). Overall the Euclidean laws transfer well to real data under KL and IS; a
+refit would mostly help data with many well-separated clusters.
+6.5 Moving averages versus gradient steps
+Table 5 replaces the moving average by gradient steps on the same objective. With the best of eleven
+learning rates, projected SGD is 8–102% and projected Adam 7–86% worse than e-means after 5
+epochs under KL and IS. With the squared Euclidean distance, where the moving average is itself a
+gradient step with a particular step size, both are within 0.4% of e-means. Under KL and IS the
+best learning rate varies over five orders of magnitude between configurations (10−5 to 100 for SGD),
+whereas the moving average needs none; this is Proposition 4 at work, since the preconditioner
+11
+PAGE 12
+Table 5: Moving average (Bregman e-means) versus projected SGD and Adam on the same mini-
+batch objective, with the same batches, schedule and revival, at T=5. Learning rates are chosen on
+the validation set from {10−8,...,102}. “Steps outside Ω”: fraction of centroid updates that, before
+projection, had a non-positive or non-finite coordinate. Median over 3 seeds.
+EMA projected SGD projected Adam
+Config test lr vs. EMA (%) steps outside Ω lr vs. EMA (%) steps outside Ω
+20NG k=256 2.8293 10−3 +7.93 0.2% 10−4 +6.63 74.5%
+MNIST k=256 0.32395 10−2 +16.70 0.0% 10−4 +9.07 4.2%
+FSDD k=256 110.55 10−5 +102.45 0.0% 10−3 +85.53 42.6%
+Dirichlet mix. k=100 0.33854 10−1 +19.79 0.0% 10−3 +14.74 0.0%
+Gamma mix. k=100 12.746 100 +52.48 0.2% 10−1 +21.99 20.0%
+MNIST (ℓ2) k=256 25.026 102 +0.26 n/a 10−1 +0.37 n/a
+2
+Table 6: Ablation at T=3: test objective of each variant relative to full Bregman e-means (%,
+median over 5 seeds; positive means the removed component helps). The constant step is retuned
+on validation over {1, 1, 1,1}×α . The last row compares e-means and Lloyd when both start
+8 4 2 0
+from the same Bregman k-means++ centroids.
+Variant(T=3) 20NGk=256 RCV1k=256 MNISTk=256 FSDDk=256 LibriSpeechk=256 Dirichletmix.k=100 Gammamix.k=100 MNIST(ℓ2
+2
+)k=256
+fullrecipe(test) 2.827 2.1776 0.32411 110.9 265.16 0.33189 11.996 25.051
+no-cosine(retunedconstant) −0.02 +0.14 −0.07 +0.25 +0.19 +0.01 +0.31 +0.26
+no-revival +4.61 +2.83 +3.29 +9.63 +2.06 +0.98 +7.87 +0.64
+no-finalisation −0.82 +0.07 +0.02 +0.02 −0.02 +0.03 +0.01 +0.00
+k-means++seeding −0.01 – −0.03 −0.06 – −7.68 −23.53 −0.12
+qualitybatchlaw −0.49 −0.16 +0.05 −0.02 −0.08 −1.18 −13.15 +0.04
+e-means++(T=3)vs.Lloyd++@25 −0.31 – −0.05 +0.30 – −0.92 −0.00 +0.04
+[∇2ϕ]−1 adapts the step to the local curvature of each divergence. Adam, whose per-coordinate
+normalisation ignores that curvature, leaves the domain on up to 75% of centroid updates (20NG)
+and relies on projection, as predicted by Proposition 5; the moving average never left the domain in
+any of the 1,278 e-means runs of the main experiments, as Proposition 2 guarantees.
+6.6 Ablation
+Revival is the component that matters most for Bregman divergences: without it the objective
+is 1–10% worse under KL and IS (0.6% with the squared Euclidean distance) (Table 6), most on
+the speech spectra, where many centroids initialised on rare frames would otherwise starve. The
+cosine schedule matches a constant step retuned on validation to within 0.3%, its value being that
+it needs no tuning. Finalisation changes the result by less than 0.05% except on 20NG with k=256.
+Bregman k-means++ seeding makes little difference on the real data sets (≤ 0.12%) but is decisive
+on the synthetic mixtures; there, the smaller batches of the quality law recover part of the same
+gain.
+6.7 Against Lloyd run to convergence
+Lloyd needs 30–110 iterations to converge on these configurations (Table 7). With a budget of 25
+epochs, e-meansreachesalowertestobjectivethanconvergedLloydonMNIST(KL)andFSDDwith
+k=256 for every seed, and a lower median training objective on every configuration (by 0.05–1.2%).
+On the synthetic mixtures and on MNIST with the squared Euclidean distance the test objectives
+are close (it wins on 5–6 of 10 seeds). On 20NG with k=256 it is again better on the training set
+and worse on held-out data.
+12
+PAGE 13
+Table 7: Bregman Lloyd run to convergence (relative change below 10−7, at most 300 iterations;
+median over 10 seeds) and Bregman e-means with a budget of 25 epochs, relative to converged
+Lloyd from the same random centroids.
+Lloydtoconvergence,random Lloydtoconvergence,k-means++ e-meansT=25vs.convergedrandomLloyd
+Config iterations test iterations test test(%) train(%)
+20NGk=256 30 2.8341 30 2.8306 +1.02 −1.20
+MNISTk=256 88 0.32446 90 0.32359 −0.30 −0.43
+FSDDk=256 110 111.68 98 110.39 −0.98 −1.06
+Dirichletmix. k=100 70 0.33613 55 0.30947 −0.33 −0.05
+Gammamix. k=100 45 12.92 30 9.1223 −1.17 −1.10
+MNIST(ℓ2)k=256 105 25.051 118 25.006 +0.02 −0.20
+2
+7 Discussion and limitations
+What transfers, and why. The e-means update transfers to Bregman divergences without
+modification because of a property that is easy to overlook in the Euclidean case: a ratio of two
+moving averages is an exact weighted centroid, and for Bregman divergences, and only for them,
+the weighted mean is the optimal centroid. The analysis also explains why the scaling laws transfer
+as well as they do: the moving-average step is a natural-gradient step, so the curvature of ϕ (which
+differs by orders of magnitude between KL near the simplex boundary and the squared Euclidean
+distance) is absorbed by the preconditioner instead of the step size, and the step-size law only has
+to account for the noise of the batch statistics, which is a property of counts, not of the divergence.
+Gradient methods have no such invariance: their best learning rate moves by orders of magnitude
+between data sets (Table 5), and without projection they would leave the domain of KL and
+Itakura–Saito on a large fraction of steps.
+Limitations.
+• Small clusters, held-out data. When there are few points per cluster (20NG with k=256, about
+47 documents per cluster in 2,000 dimensions), Bregman e-means lowers the training objective
+much more than Lloyd does, but most of that gain does not carry over to held-out documents,
+and a validation-tuned cumulative-average baseline generalises better there (Section 6.2). This
+is over-fitting of the quantiser, not a failure of the optimiser, but practitioners who care about
+held-out distortion in this regime should prefer smaller k or early stopping.
+• Scaling laws are not refitted. We deliberately used the Euclidean laws unchanged. Where the
+law’s step is not the best (Section 6.4), a divergence-specific refit, which the procedure of Bessa
+et al. (2026) would produce from a few hundred runs, could close the gap. We did not do so to
+keep the method tuning-free and to test the transfer claim honestly.
+• Revival. We use the mass-based revival of the e-means paper. It is known to fail on adversarial
+configurations (Assylbekov, 2026) and to be biased against small clusters (Moroni and Pascali,
+2026; Weiss, 2026c); the reference implementation has since moved to a cost-based rule (Faiss
+developers, 2026; Weiss, 2026b). A Bregman version of the cost-based rule is direct, since the
+removalcostonlyneedsthegapbetweenthebestandsecond-bestconjugatescores(Proposition1),
+but we have not evaluated it.
+• Theory for mini-batches. Theorem 1 covers full batches. Like e-means and miniREM, we give
+no convergence guarantee for B < n; the stochastic-approximation view suggests one under
+decreasing steps, but the schedule actually used (a cosine to α /10) does not satisfy the usual
+0
+conditions.
+13
+PAGE 14
+• Domain handling. KL requires smoothing of sparse histograms. We fix λ = 0.1 and evaluate
+every method on the same smoothed objective, so comparisons are fair, but the clustering itself
+depends on λ; we did not study this dependence. Itakura–Saito similarly depends on the spectral
+floor.
+• Scale and hardware. All experiments ran on one laptop CPU, with up to 9.2×105 points and
+k ≤ 1024, three seeds for the large data sets (one for RCV1 with k=1024), and no GPU. The
+e-means paper reports results up to billions of points on GPUs; we expect the transfer to hold
+there because the update and laws are unchanged, but we have not tested it. Wall-clock times
+were measured with other jobs sharing the machine and are indicative only.
+• Scope. We cover right-sided Bregman divergences D (x,c), whose optimal centroid is the mean.
+ϕ
+Left-sided and symmetrised centroids (Nielsen and Nock, 2009), non-Bregman distortions such as
+cosine similarity (spherical k-means, Dhillon and Modha, 2001) or ℓ , and soft (mixture-model)
+1
+clustering are not covered; the soft case is the subject of miniREM for diagonal Gaussians (Weiss,
+2026a), and extending it to other exponential families with the same recipe is a natural next
+step.
+8 Conclusion
+The moving count and sum updates of e-means extend to right-sided Bregman losses. The conjugate
+gives an efficient assignment rule, and a positive-mass ratio minimises the weighted cost between
+splits. The full-batch descent result applies with frozen empty cells and without revival or final
+averaging. In the mini-batch experiments, the transferred coefficients gave competitive median
+distortion at short budgets, with meaningful dependence on initialisation, revival and the data set.
+Deriving finite-budget guarantees for moving assignments and studying divergence-specific scaling
+laws remain open.
+Reproducibility statement. Appendices B–D describe the preprocessing, parameters, numerical
+checks and evaluation protocol. The reported experiments ran on an Apple M1 CPU (8 cores, 8GB)
+in mixed precision. Tables 10 and 11 report additional objectives and run statistics.
+Broader impact statement. This is a general-purpose clustering method. Clustering may
+reproduce biases in the data. Rare groups may also be disproportionately affected by mass-based
+revival.
+Use of generative AI. OpenAI’s ChatGPT assisted with reviewing mathematical arguments,
+checking the correspondence between the implementation and reported results, and editing the
+manuscript and its LATEX source.
+References
+Marcel R. Ackermann and Johannes Blömer. Coresets and approximate clustering for Bregman di-
+vergences. InProceedings of the Twentieth Annual ACM-SIAM Symposium on Discrete Algorithms
+(SODA), pages 1088–1097, 2009.
+Marcel R. Ackermann, Johannes Blömer, and Christian Sohler. Clustering for metric and nonmetric
+distance measures. ACM Transactions on Algorithms, 6(4):59:1–59:26, 2010.
+14
+PAGE 15
+Shun-ichi Amari. Natural gradient works efficiently in learning. Neural Computation, 10(2):251–276,
+1998.
+DavidArthurandSergeiVassilvitskii. k-means++: Theadvantagesofcarefulseeding. InProceedings
+of the Eighteenth Annual ACM-SIAM Symposium on Discrete Algorithms (SODA), pages 1027–
+1035, 2007.
+Zhenisbek Assylbekov. Two counterexamples for e-means, 2026.
+Arindam Banerjee, Srujana Merugu, Inderjit S. Dhillon, and Joydeep Ghosh. Clustering with
+Bregman divergences. Journal of Machine Learning Research, 6:1705–1749, 2005.
+Swann Bessa, Pierre-Emmanuel Mazaré, Gergely Szilvasy, Loic Cabannes, Hugo Touvron, David
+Picard, Matthijs Douze, and Hervé Jégou. e-means: outperforming k-means (in one-tenth the
+epochs), 2026.
+Léon Bottou and Yoshua Bengio. Convergence properties of the K-means algorithms. In Advances
+in Neural Information Processing Systems 7, pages 585–592, 1995.
+Lev M. Bregman. The relaxation method of finding the common point of convex sets and its
+applicationtothesolutionofproblemsinconvexprogramming. USSR Computational Mathematics
+and Mathematical Physics, 7(3):200–217, 1967.
+Derrick Burns. generalized-kmeans-clustering: Bregman and other divergences for k-means on
+Apache Spark. https://github.com/derrickburns/generalized-kmeans-clustering, 2024.
+Software.
+Olivier Cappé and Eric Moulines. On-line expectation–maximization algorithm for latent data
+models. Journal of the Royal Statistical Society: Series B, 71(3):593–613, 2009.
+Rachit Chhaya, Jayesh Choudhari, Anirban Dasgupta, and Supratim Shit. Online coresets for
+clustering with Bregman divergences, 2020.
+Inderjit S. Dhillon and Dharmendra S. Modha. Concept decompositions for large sparse text data
+using clustering. Machine Learning, 42(1):143–175, 2001.
+Inderjit S. Dhillon, Subramanyam Mallela, and Rahul Kumar. A divisive information-theoretic
+feature clustering algorithm for text classification. Journal of Machine Learning Research, 3:
+1265–1287, 2003.
+Matthijs Douze, Alexandr Guzhva, Chengqi Deng, Jeff Johnson, Gergely Szilvasy, Pierre-Emmanuel
+Mazaré, Maria Lomeli, Lucas Hosseini, and Hervé Jégou. The Faiss library. IEEE Transactions
+on Big Data, 12:346–361, 2024.
+Faiss developers. Faiss contrib/e_means: reference implementation of e-means. https://github.
+com/facebookresearch/faiss, 2026. Software; includes spherical and balanced modes.
+Cédric Févotte, Nancy Bertin, and Jean-Louis Durrieu. Nonnegative matrix factorization with the
+Itakura-Saito divergence: With application to music analysis. Neural Computation, 21(3):793–830,
+2009.
+Robert M. Gray, Andrés Buzo, Augustine H. Gray, and Yasuo Matsuyama. Distortion measures
+for speech processing. IEEE Transactions on Acoustics, Speech, and Signal Processing, 28(4):
+367–376, 1980.
+15
+PAGE 16
+Lawrence Hubert and Phipps Arabie. Comparing partitions. Journal of Classification, 2(1):193–218,
+1985.
+Zohar Jackson, César Souza, Jason Flaks, Yuxin Pan, Hereman Nicolas, and Adhish Thite. Free
+spokendigitdataset(FSDD). https://github.com/Jakobovski/free-spoken-digit-dataset,
+2018.
+Ben Jourdan and Gregory Schwartzman. Mini-batch kernel k-means, 2024.
+Diederik P. Kingma and Jimmy Ba. Adam: A method for stochastic optimization. In International
+Conference on Learning Representations, 2015.
+Harold W. Kuhn. The Hungarian method for the assignment problem. Naval Research Logistics
+Quarterly, 2(1–2):83–97, 1955.
+Frederik Kunstner, Raunak Kumar, and Mark Schmidt. Homeomorphic-invariance of EM: Non-
+asymptoticconvergenceinKLdivergenceforexponentialfamiliesviamirrordescent. InProceedings
+of the 24th International Conference on Artificial Intelligence and Statistics (AISTATS), 2021.
+Ken Lang. NewsWeeder: Learning to filter netnews. In Proceedings of the Twelfth International
+Conference on Machine Learning, pages 331–339, 1995.
+Yann LeCun, Léon Bottou, Yoshua Bengio, and Patrick Haffner. Gradient-based learning applied to
+document recognition. Proceedings of the IEEE, 86(11):2278–2324, 1998.
+David D. Lewis, Yiming Yang, Tony G. Rose, and Fan Li. RCV1: A new benchmark collection for
+text categorization research. Journal of Machine Learning Research, 5:361–397, 2004.
+Percy Liang and Dan Klein. Online EM for unsupervised models. In Proceedings of Human Language
+Technologies: NAACL, pages 611–619, 2009.
+Yoseph Linde, Andrés Buzo, and Robert M. Gray. An algorithm for vector quantizer design. IEEE
+Transactions on Communications, 28(1):84–95, 1980.
+Stuart P. Lloyd. Least squares quantization in PCM. IEEE Transactions on Information Theory,
+28(2):129–137, 1982.
+James MacQueen. Some methods for classification and analysis of multivariate observations. In
+Proceedings of the Fifth Berkeley Symposium on Mathematical Statistics and Probability, volume 1,
+pages 281–297, 1967.
+Davide Moroni and Maria Antonietta Pascali. Why centroids starve: the averaging bias behind
+dead-cluster revival in moving-average k-means, 2026.
+Radford M. Neal and Geoffrey E. Hinton. A view of the EM algorithm that justifies incremental,
+sparse, and other variants. In Michael I. Jordan, editor, Learning in Graphical Models, pages
+355–368. Springer, 1998.
+JamesNewlingandFrançoisFleuret. Nestedmini-batchK-means. InAdvances in Neural Information
+Processing Systems, volume 29, 2016.
+Hien D. Nguyen, Florence Forbes, and Geoffrey J. McLachlan. Mini-batch learning of exponential
+family finite mixture models. Statistics and Computing, 30, 2020.
+16
+PAGE 17
+Frank Nielsen and Richard Nock. Sided and symmetrized Bregman centroids. IEEE Transactions
+on Information Theory, 55(6):2882–2904, 2009.
+Richard Nock, Panu Luosto, and Jyrki Kivinen. Mixed Bregman clustering with approximation
+guarantees. In Machine Learning and Knowledge Discovery in Databases (ECML PKDD), pages
+154–169, 2008.
+Vassil Panayotov, Guoguo Chen, Daniel Povey, and Sanjeev Khudanpur. LibriSpeech: An ASR
+corpus based on public domain audio books. In IEEE International Conference on Acoustics,
+Speech and Signal Processing (ICASSP), pages 5206–5210, 2015.
+Fabian Pedregosa, Gaël Varoquaux, Alexandre Gramfort, Vincent Michel, Bertrand Thirion, Olivier
+Grisel, Mathieu Blondel, Peter Prettenhofer, Ron Weiss, Vincent Dubourg, Jake Vanderplas,
+Alexandre Passos, David Cournapeau, Matthieu Brucher, Matthieu Perrot, and Édouard Duch-
+esnay. Scikit-learn: Machine learning in Python. Journal of Machine Learning Research, 12:
+2825–2830, 2011.
+Garvesh Raskutti and Sayan Mukherjee. The information geometry of mirror descent. IEEE
+Transactions on Information Theory, 61(3):1451–1457, 2015.
+Herbert Robbins and Sutton Monro. A stochastic approximation method. The Annals of Mathe-
+matical Statistics, 22(3):400–407, 1951.
+Masa-aki Sato. Online model selection based on the variational Bayes. Neural Computation, 13(7):
+1649–1681, 2001.
+D. Sculley. Web-scale K-means clustering. In Proceedings of the 19th International Conference on
+World Wide Web, pages 1177–1178, 2010.
+Cheng Tang and Claire Monteleoni. Convergence rate of stochastic k-means. In Proceedings of the
+20th International Conference on Artificial Intelligence and Statistics (AISTATS), volume 54 of
+PMLR, pages 1495–1503, 2017.
+Paritosh Tiwari and Punit Rathore. Fuzzy e-Means: Fuzzy c-means on large data with moving-
+average mini-batch updates, 2026.
+Aaron van den Oord, Oriol Vinyals, and Koray Kavukcuoglu. Neural discrete representation learning.
+In Advances in Neural Information Processing Systems, volume 30, 2017.
+Adithya Vellal, Saptarshi Chakraborty, and Jason Xu. Bregman power k-means for clustering
+exponential family data, 2022.
+Nguyen Xuan Vinh, Julien Epps, and James Bailey. Information theoretic measures for clusterings
+comparison: Variants, properties, normalization and correction for chance. Journal of Machine
+Learning Research, 11:2837–2854, 2010.
+Eyal Weiss. miniREM: a few-pass EM algorithm for Gaussian mixtures, 2026a.
+Eyal Weiss. Revive what pays: Evidence-weighted net-gain revival for mini-batch k-means, 2026b.
+Eyal Weiss. Small is not dead: Distance-aware cluster revival for e-means, 2026c.
+Meng Zhu. MA-Means: Bounded-memory k-means via elastic multi-candidate contraction,
+coordinate-wise over-relaxation, and zero-error out-of-core bypass, 2026.
+17
+PAGE 18
+Xueying Zhu, Jie Sun, Zhenhao He, Jiantong Jiang, and Zeke Wang. Staleness-reduction mini-batch
+k-means. IEEE Transactions on Neural Networks and Learning Systems, 35(10):14424–14436,
+2024.
+A Proofs
+We use one identity repeatedly: for x ∈ Ω and c ∈ Ω,
+∇ D (x,c) = −∇ϕ(c)−∇2ϕ(c)(x−c)+∇ϕ(c) = −∇2ϕ(c)(x−c). (7)
+c ϕ
+Proof of Lemma 1. Since Ω is convex, µ ∈ Ω. Expanding the definition of D ,
+ϕ
+∑︂ w D (x ,c)− ∑︂ w D (x ,µ) = W (︁ ϕ(µ)−ϕ(c))︁ − ⟨︂ ∇ϕ(c), ∑︂ w x −Wc ⟩︂ + ⟨︂ ∇ϕ(µ), ∑︂ w x −Wµ ⟩︂
+i ϕ i i ϕ i i i i i
+i i i i
+= W (︁ ϕ(µ)−ϕ(c)−⟨∇ϕ(c),µ−c⟩ )︁+0 = W D (µ,c),
+ϕ
+because ∑︁ w x = Wµ. Strict convexity gives D (µ,c) > 0 for c ̸= µ, hence uniqueness.
+i i i ϕ
+Proof of Proposition 2. Unrolling (3) from t = 1 to τ, Sτ = ω c0 + ∑︁ ω st and Nτ =
+j 0 j t≤τ t j j
+ω +∑︁ ω nt, with st = ∑︁ x and nt = |Bt|. The ratio is therefore the weighted mean of c0
+0 t≤τ t j j x∈Bt j j j
+j
+(weight ω ) and of the points of the sets Bt (weight ω each); all weights are non-negative and their
+0 j t
+sum Nτ is positive (it can vanish only if some α = 1 and the cluster received no point afterwards;
+j t
+the algorithm then keeps the previous centroid, which lies in Ω by induction). (i) A weighted mean
+lies in the convex hull of its points, which is contained in the convex set Ω (and in the simplex when
+all points are distributions). (ii) Apply Lemma 1 to this weighted point set.
+Proof of Proposition 1 (conjugate scores). For differentiable convex ϕ the Fenchel–Young
+inequality is tight at θ = ∇ϕ(c): ϕ∗(θ) = ⟨θ,c⟩−ϕ(c). Substituting into the definition, D (x,c) =
+ϕ
+ϕ(x)−ϕ(c)−⟨θ,x⟩+⟨θ,c⟩ = ϕ(x)−⟨x,θ⟩+ϕ∗(θ). Thetermϕ(x)doesnotdependonj. Theentriesof
+Table 1 follow from ∇ϕ and ϕ∗: for ϕ(x) = ∑︁
+v
+x
+v
+logx
+v
+−x
+v
+, θ = logc and ϕ∗(θ) = ∑︁
+v
+eθv = ∑︁
+v
+c
+v
+,
+which equals 1 on the simplex; for ϕ(x) = −∑︁ logx , θ = −1/c and ϕ∗(θ) = ∑︁ (︁ −1−log(−θ ))︁ =
+v v v v
+−d+∑︁ logc .
+v v
+Proof of Proposition 3. With α = 1, (3) gives N = n and S = s , so c = s /n , the mean of
+j j j j j j j
+the points assigned to j over the full data (B = n); by Lemma 1 it is the Bregman centroid of the
+cell, which is the update step of batch Bregman hard clustering. A cluster with n = 0 keeps its
+j
+centroid in both algorithms.
+Proof of Proposition 4. Summing (7) over x ∈ B gives ∇F (c) = −∇2ϕ(c)∑︁ (x − c) =
+j j x
+−n ∇2ϕ(c)(m −c). For (5): since S = N c and s = n m , c+ = (1−α)Njcj+αnjmj = (1−λ )c +
+j j j j j j j j j (1−α)Nj+αnj j j
+λ m . Finally c − λj[∇2ϕ(c )]−1∇F (c ) = c +λ (m −c ) = c+.
+j j j nj j j j j j j j j
+18
+PAGE 19
+Proof of Proposition 5. Write ρ = ηn (or ηn /B if the batch cost is averaged; only positivity
+j j
+matters). Generalised I / KL: ∂F /∂c = n (1−m /c ). Take a cluster whose batch points all have
+j v j v v
+v-thcoordinatec /2(onthesimplex: d = 2, c = (c ,1−c )andeverypointequalto(c /2,1−c /2)).
+v 1 1 1 1
+Thenm = c /2and thegradientstep setscoordinatev toc −ρ/2, whichis ≤ 0as soon asc ≤ ρ/2.
+v v v v
+Itakura–Saito: ∂F /∂c = n (c −m )/c2. With m = c /2 the new coordinate is c −ρ/(2c ),
+j v j v v v v v v v
+which is ≤ 0 as soon as c ≤ √︁ ρ/2. In both cases the required c > 0 exists for every ρ > 0. The
+v v
+moving-average step (5) is a convex combination of c ∈ Ω and m ∈ Ω with λ ∈ [0,1], hence in
+j j j
+Ω.
+Proof of Lemma 2. Let c = c+λ(m−c), so m−c = (1−λ)(m−c), and g(λ) = D (m,c ). By
+λ λ ϕ λ
+(7) and the chain rule, g′(λ) = ⟨︁ −∇2ϕ(c )(m−c ), m−c ⟩︁ = −(1−λ)(m−c)⊤∇2ϕ(c )(m−c) ≤ 0
+λ λ λ
+on [0,1] (c ∈ Ω by convexity). If m ≠ c and ∇2ϕ ≻ 0, g′ < 0 on [0,1), so g is strictly decreasing on
+λ
+[0,1].
+Proof of Theorem 1. Let A be the cell of ct under the nearest-centroid assignment of all n
+j j
+points (ties broken arbitrarily), n = |A | and m its mean. With B = n the batch statistics are
+j j j
+those of the cells, so by (5) ct+1 = ct +λ (m −ct) with λ ∈ (0,1] if n > 0, and ct+1 = ct if n = 0.
+j j j j j j j j j j
+Then
+nL(Ct) = ∑︂ ∑︂ D (x ,ct) = ∑︂[︂ ∑︂ D (x ,m )+n D (m ,ct) ]︂ (Lemma 1)
+ϕ i j ϕ i j j ϕ j j
+j i∈Aj j i∈Aj
+≥ ∑︂[︂ ∑︂ D (x ,m )+n D (m ,ct+1) ]︂ (Lemma 2)
+ϕ i j j ϕ j j
+j i∈Aj
+= ∑︂ ∑︂ D (x ,ct+1) ≥ ∑︂minD (x ,ct+1) = nL(Ct+1). (Lemma 1)
+ϕ i j ϕ i l
+l
+j i∈Aj i
+If Ct+1 ̸= Ct, some non-empty cell has m ̸= ct, and Lemma 2 makes the second line strict. L ≥ 0
+j j
+and is non-increasing, so it converges.
+Proof of Proposition 6. By (5), c+ −c = λ (m −c ) with λ > 0 for every non-empty cell,
+j j j j j j
+and c+ = c for an empty one. Hence C+ = C if and only if m = c for every non-empty cell,
+j j j j
+which is the fixed-point condition of Lloyd’s iteration (Proposition 3). The counts N may still
+j
+change at a fixed point, but the centroids, and therefore the assignments, do not.
+Proof of Proposition 7. The recorded cost separates over clusters; Lemma 1 with unit weights
+shows that each term is minimised by the mean of A .
+j
+Smoothing. For x on the simplex and λ ∈ (0,1], x˜ = (1−λ)x+λu (u uniform) has all coordinates
+≥ λ/d > 0, so every divergence in the algorithm is finite. Because the centroid is a mean, the
+centroid of smoothed points is the smoothed centroid of the raw points, (1−λ)mean(x)+λu;
+a sparse implementation can therefore keep the raw counts and add the smoothing term to the
+sums, s = (1−λ)∑︁x+λn u, and to the scores, ⟨x˜,logc ⟩ = (1−λ)⟨x,logc ⟩+ λ ∑︁ logc , with
+j j j j d v jv
+identical results.
+B Data sets and preprocessing
+Text. 20 Newsgroups: all 18,846 posts from scikit-learn (Pedregosa et al., 2011) with headers,
+footers and quotes removed; counts of the 2,000 most frequent alphabetic tokens (English stop words
+19
+PAGE 20
+Table 8: Data sets. Validation sets are used only to tune baselines and to select step multipliers in
+Section 6.4; all reported objectives are on the test sets unless stated otherwise.
+Data set Domain Div. n (train) d val. test k
+20 Newsgroups (Lang, 1995) text, word counts KL 11,920 2,000 1,500 1,500 20, 256
+RCV1-v2 (Lewis et al., 2004) text, sparse KL 784,398 5,000 10,000 10,000 4, 256, 1024
+MNIST (LeCun et al., 1998) images KL / ℓ2 55,000 784 5,000 10,000 10, 256
+2
+FSDD (Jackson et al., 2018) speech spectra IS 57,424 129 7,045 7,084 64, 256
+LibriSpeech dev-clean (Panayotov et al., 2015) speech spectra IS 920,596 257 53,286 48,678 256, 1024
+Dirichlet mixture synthetic KL 200,000 64 10,000 10,000 100
+Gamma mixture synthetic IS 200,000 64 10,000 10,000 100
+removed); documents with fewer than 10 tokens are dropped; random validation/test split of 1,500
+documents each. RCV1-v2: the scikit-learn distribution (TF-IDF weights, 804,414 documents);
+we keep the 5,000 terms with the highest document frequency and documents with at least 5 of
+them. The matrix stays sparse (54.5 million non-zeros). Labels for the k=4 experiment are the four
+top-level categories (CCAT, ECAT, GCAT, MCAT) for the 85.2% of documents that carry exactly
+one of them; external metrics are computed on those documents only. Each row is normalised to
+sum to one and smoothed, x˜ = 0.9x+0.1u with u uniform; for sparse rows the smoothing is applied
+implicitly (Appendix A, Smoothing).
+Images. MNIST: pixel intensities divided by 255; 55,000 training images, 5,000 held out from
+the official training set for validation, and the official 10,000 test images. For KL each image is
+normalised to a distribution over its 784 pixels and smoothed as above; the ℓ2 runs use the raw
+2
+intensities and serve as a check that our implementation reproduces Euclidean e-means behaviour.
+Speech. FSDD: 3,000 recordings (6 speakers × 10 digits × 50 repetitions, 8kHz). LibriSpeech
+dev-clean: 2,703 utterances of read English (40 speakers, 16kHz). Each waveform is peak-normalised
+and cut into Hann-windowed frames (FSDD: 256 samples, hop 128, 129 bins; LibriSpeech: 512
+samples, hop 256, 257 bins); frames more than 40dB below the loudest frame of the utterance are
+dropped, each power spectrum is divided by its mean (gain normalisation, so that clusters model
+spectral shape, as in gain-shape vector quantisation), and a floor of 10−4 is added. Splits are by
+recording (FSDD: 300 validation and 300 test recordings) or by utterance (LibriSpeech: 5% each),
+so frames of one utterance never straddle two splits.
+Synthetic exponential-family mixtures. Following the exponential-family view of Baner-
+jee et al. (2005), data are drawn from mixtures whose natural divergence is the one we
+cluster with: Dirichlet: G=100 components with means p ∼ Dir(0.3 · 1 ) and points
+g 64
+x ∼ Dir(40p + 0.05); Gamma: G=100 components with log-normal means µ and coordi-
+g g
+nates x ∼ Gamma(shape 4, mean µ ), followed by gain normalisation. Component labels are the
+v gv
+ground truth for the external metrics at k=100.
+C Protocol, baselines and hyper-parameters
+Initialisation and seeds. For every seed, all methods except Lloyd++ start from the same k
+distinct training points drawn uniformly at random, so comparisons between methods are paired.
+20
+PAGE 21
+Small data sets use 10 seeds; RCV1 and LibriSpeech use 3, except RCV1 with k=1024, which uses 1
+because one Lloyd run takes 13 minutes.
+Bregman e-means. Algorithm 1 with the e-means recipe exactly as in the reference implementa-
+tion (Faiss developers, 2026): batch size B = pow2(︁ ck−0.023788n1.028066T0.900220)︁ with c = 0.014486
+(“throughput” law; the “quality” law c = 0.00181075 is used when d ≤ 16, which none of our data
+sets triggers), capped at pow2(n/2); peak step α = 1.1171k−0.5596B0.9644n−0.4310T−0.1379 clipped
+0
+to [10−4,1]; cosine decay to α /10; revival every 5 batches of clusters with N < 0.1N ¯, splitting
+0 j
+a donor drawn in proportion to N with a multiplicative perturbation 1±2−7 (alternating signs
+j
+over coordinates); last-pass finalisation. No constant was refitted for Bregman divergences. Budgets
+are T ∈ {0.5,1,1.5,2,2.5,3,4,5,7,10,15,25} epochs ({1,1.5,2,3,5,10} for RCV1 and LibriSpeech),
+each a separate run with its own (B,α ).
+0
+Bregman Lloyd. Batch Bregman hard clustering (Banerjee et al., 2005). A cluster that becomes
+empty is re-seeded by splitting a cluster drawn in proportion to its size, as in the Faiss k-means
+baseline of Bessa et al. (2026); the number of re-seedings is logged with every run. We record the full
+test-objective curve and evaluate snapshots after 5, 10, 25 and (small data) 50 iterations. Following
+Bessa et al. (2026), Lloyd@25 is the reference throughout; Table 7 also runs Lloyd to convergence
+(relative change of the training objective below 10−7 over 5 iterations, at most 300).
+Lloyd++. Bregman Lloyd from greedy D -seeding (k-means++ (Arthur and Vassilvitskii, 2007)
+ϕ
+with the Bregman divergence as potential, Nock et al., 2008; Ackermann et al., 2010; 2+⌊logk⌋
+candidates per step as in scikit-learn). It is run on the small data sets only, because exact seeding
+needs k passes over the data, more than the entire budget of e-means on RCV1 and LibriSpeech;
+seeding time is reported in Table 11 and excluded from Lloyd++ timings.
+Sculley mini-batch. Mini-batch k-means (Sculley, 2010) with Bregman assignment: per-
+centroid step 1/(count), i.e. cumulative means. To give it its best chance, its batch size
+B ∈ {B /4,B ,4B } and an optional revival step (the same as e-means, applied to the
+law law law
+per-batch count rate) are chosen on the validation set at T=5; Table 11 lists the choices. Bregman
+e-means receives no tuning.
+Projected gradient methods (Section 6.5). SGD and Adam (Kingma and Ba, 2015) on the
+mini-batch objective 1 ∑︁ D (x,c ) with the e-means batch size, cosine learning-rate decay to
+B x∈B ϕ a(x)
+a tenth, the same revival, and projection after every step (KL: clip at 10−30 and renormalise; IS:
+clip at 10−12). The learning rate is chosen on validation from {10−8,...,102}. We count a step as
+outside Ω if, before projection, any coordinate of an updated centroid is non-positive or non-finite.
+Evaluation. Objectives are the mean divergence (2) computed in float64 from the centroids
+returned by each method, on the full test and validation sets and on a fixed random subset of
+200,000 training points (all of them for n ≤ 2×105). When k equals the number of classes we
+also report NMI (Vinh et al., 2010), ARI (Hubert and Arabie, 1985) and clustering accuracy with
+the Hungarian matching (Kuhn, 1955), computed on the training set. We summarise seeds by the
+median and test paired differences with the two-sided Wilcoxon signed-rank test when at least 5
+seeds are available.
+21
+PAGE 22
+Timing. All methods share the same assignment and accumulation code (float32 matrix products
+through Apple Accelerate), run single-process, and exclude evaluation from the clock. Up to five
+experiments ran concurrently on the 8-core laptop, so absolute times are noisy; ratios between
+methods of the same run are more reliable than absolute values.
+D Numerical verification of the analysis
+Every statement of Section 5 is checked by code/proof_checks.py with independent float64 brute-
+force implementations of the three divergences, on 3,000-point subsets of 20NG (KL), MNIST (KL
+and ℓ2), FSDD (IS) and the two synthetic mixtures, preprocessed as in the experiments. The
+2
+checks are: (1) both sides of (4) for random weights, points and centroids; (2) the conjugate-score
+assignment against brute-force argmin D (x,c ) for 64 random centroids, both in float64 and in
+j ϕ j
+the float32 production path; (3) the library’s e-means with B=n, α=1 and no schedule, revival or
+finalisation against the library’s Lloyd for 6 iterations; (4) the training objective along 25 full-batch
+moving-average iterations with α ∈ {0.05,0.2,0.5,0.9,1}, from an independent implementation;
+(5) the identity of Proposition 4, with the gradient of F obtained by central finite differences
+j
+(for KL in the generalised-I form on the positive orthant, where the derivative is taken); (6) one
+moving-average step, for α ∈ {0.1,0.5,0.9}, from a converged Lloyd solution; (7) the fraction of
+plain gradient steps c−η∇F (c)/n , η ∈ {0.01,0.1,1}, that leave Ω for random cells of 64 points,
+j j
+versus the moving-average step with λ = min(1,η); (8) D (m,c+λ(m−c)) on a grid of 101 values
+ϕ
+of λ for random pairs. Table 9 reports the worst case over data sets for each check. All deviations
+are at the level of float64 round-off, except check (3), which compares two float32 code paths, and
+check (5), which is limited by the finite-difference step.
+Table 9: Numerical checks of the analysis (worst case over data sets).
+Statement Quantity Value
+Lemma 1: identity (4) max. relative error 3.01e-16
+Prop. 1: conjugate scores, float64 fraction of mismatched assignments 0.00e+00
+Prop. 1: conjugate scores, float32 (production) fraction of mismatched assignments 0.00e+00
+Prop. 3: library e-means = Lloyd max. relative centroid difference (float32) 4.08e-07
+Thm. 1: monotone descent (30 runs, α∈[0.05,1]) max. relative increase per step 2.57e-16
+Prop. 4: preconditioned gradient max. rel. error (finite differences) 1.23e-05
+Prop. 6: Lloyd fixed point is EMA fixed point max. centroid move 3.55e-15
+Lemma 2: monotone along segment max. increase 0.00e+00
+Prop. 5: 20NG steps outside Ω, SGD / EMA 71.5% / 0.0%
+Prop. 5: MNIST steps outside Ω, SGD / EMA 99.3% / 0.0%
+Prop. 5: FSDD steps outside Ω, SGD / EMA 47.2% / 0.0%
+Prop. 5: Dirichlet mix. steps outside Ω, SGD / EMA 66.7% / 0.0%
+Prop. 5: Gamma mix. steps outside Ω, SGD / EMA 0.0% / 0.0%
+For check (7), a plain gradient step leaves the simplex for a large fraction of random cells on
+every KL data set; on the Gamma mixture the three step sizes happen to be small relative to the IS
+curvature, and no step leaves the domain. Proposition 5 is an existence statement for every η; the
+frequencies observed in actual training are in Table 5.
+E Additional results
+22
+PAGE 23
+Table 10: As Table 2, on the training objective (median over seeds, % relative to Lloyd@25).
+Config T=1 T=2 T=3 T=5 T⋆ Lloyd@5 Lloyd@10 Lloyd++@25 Sculley@5
+20NG k=20 +3.93 +1.44 −0.21 −0.94 3 +0.89 +0.17 −0.41 −0.53
+20NG k=256 +12.45 +0.58 −5.15 −5.52 2.5 +0.41 +0.09 +0.17 −1.89
+RCV1 k=4 +0.07 −0.02 −0.03 −0.03 2 +0.90 +0.16 – +0.50
+RCV1 k=256 +1.25 +0.08 −0.07 +0.00 3 +1.53 +0.55 – +0.96
+RCV1 k=1024 +1.87 +0.41 −0.35 −0.63 3 +1.35 +0.45 – +0.69
+MNIST k=10 +0.48 −0.15 −0.18 −0.17 1.5 +2.57 +0.59 +0.21 +1.49
+MNIST k=256 +1.51 +0.27 −0.26 −0.44 3 +1.86 +0.65 −0.33 +1.41
+FSDD k=64 +1.13 −0.20 −0.53 −0.74 2 +3.99 +1.22 −0.78 +1.38
+FSDD k=256 +1.65 −0.20 −0.91 −1.24 2 +3.81 +1.36 −1.21 +1.61
+LibriSpeech k=256 +0.64 +0.01 −0.35 −0.27 3 +3.49 +1.51 – +1.70
+LibriSpeech k=1024 +1.23 +0.25 −0.09 −0.51 3 +3.29 +1.33 – +1.58
+Dirichlet mix. k=100 −2.54 −0.20 −0.20 −0.24 0.5 +0.17 +0.01 −7.66 −0.69
+Gamma mix. k=100 −13.06 −7.37 −8.19 −4.09 0.5 +0.02 +0.00 −29.82 −3.59
+MNIST (ℓ2) k=10 −0.06 −0.10 −0.23 −0.22 1 +0.90 +0.26 −0.31 +0.58
+2
+MNIST (ℓ2) k=256 +1.28 +0.25 −0.13 −0.37 3 +1.58 +0.60 −0.24 +1.28
+2
+Table 11: Absolute objectives, hyper-parameters and timing. “wins@5”: fraction of seeds for which
+e-means after 5 epochs has a lower test objective than Lloyd@25 from the same initial centroids;
+p: two-sided Wilcoxon signed-rank test on the paired differences (only with ≥ 5 seeds). Times are
+medians in seconds.
+Config seeds Lloyd@25test Lloyd@25train B(T=5) α0 (T=5) SculleyB revival wins@5 p Lloyd(s) e-means@T⋆(s)
+20NGk=20 10 2.8817 2.803 1024 1.000 256 yes 90% 0.004 1.5 0.2
+20NGk=256 10 2.8341 2.4345 1024 0.563 1024 yes 80% 0.020 4.7 1.3
+RCV1k=4 3 3.0367 3.0408 65536 1.000 16384 no 67% – 229.9 16.5
+RCV1k=256 3 2.1846 2.1682 65536 1.000 16384 yes 67% – 375.1 26.8
+RCV1k=1024 1 1.938 1.893 65536 1.000 16384 yes 100% – 778.7 96.0
+MNISTk=10 10 0.5329 0.54508 4096 1.000 1024 yes 80% 0.322 5.3 0.4
+MNISTk=256 10 0.32454 0.32416 4096 1.000 1024 yes 80% 0.010 6.3 1.3
+FSDDk=64 10 132.89 133.25 4096 1.000 1024 yes 100% 0.002 0.5 0.1
+FSDDk=256 10 112.03 109.67 4096 1.000 1024 yes 100% 0.002 1.0 0.1
+LibriSpeechk=256 3 266.28 260.78 65536 1.000 16384 yes 100% – 41.7 8.9
+LibriSpeechk=1024 3 236.79 230.94 65536 1.000 16384 yes 100% – 49.9 11.9
+Dirichletmix.k=100 10 0.33613 0.33291 16384 1.000 4096 yes 70% 0.275 3.2 0.1
+Gammamix.k=100 10 12.92 12.93 16384 1.000 4096 yes 80% 0.084 3.3 0.1
+MNIST(ℓ2)k=10 10 39.386 39.429 4096 1.000 1024 no 40% 0.492 1.7 0.2
+2
+MNIST(ℓ2)k=256 10 25.087 24.662 4096 1.000 1024 yes 100% 0.002 4.7 0.9
+2
+23

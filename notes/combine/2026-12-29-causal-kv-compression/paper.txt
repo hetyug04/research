@@ -1,0 +1,2589 @@
+
+--- PAGE 1 ---
+Keep What Will Be Read, Merge What Does Not Conflict:
+Learned KV Cache Compression for Streaming Inference
+YanxiXu
+FudanUniversity
+26213090237@m.fudan.edu.cn
+Abstract
+Whentextstreamsintoalanguagemodel,itsKVcachemustbecompressedbeforethequestionis
+known. Amethodmustdecidewhichtokensstayexact,whichothersshareanentry,andwhatthisentry
+holds. Weletonepredictionsteerallthree: asmallscorerpredictshowstronglylaterquerieswillread
+eachtoken. Thehighest-scoredtokensstayexact. Theothersformconflictgroups: tokensshareanentry,
+neighboursornot,unlesstheircontentsdifferandbothwillberead. Thesamepredictionweightsthem
+insidetheentry. OnfrozenQwen3-8BandLlama-3.1-8Bat8×compression,KLtothefullcacheis
+51–78%lowerthanwithlearnedcuts(DMC-style),fixedruns(NCA-style)orlearnedeviction(KVzap),
+andnotaskscoreissignificantlylower. At16×,ourmethodstillrecallsmorefactsthantheydoat8×,
+thoughitstaskscoreislower. KLstayslowerfrom4×to16×andupto128Ktokens. Withourscorer
+andmergerineverylayout,conflictgroupslowerKLby10–26%at8Ktokensandraiseretrievalrecall
+by1.7–11.4pointsat16×. The8×gainsrepeaton760newquestions. Passruleswerefixedinadvance;
+unmetonesarereported.
+1 Introduction
+A language model stores a key and a value for every token it has read. In long contexts this KV cache
+dominates memory, and every new token has to attend to all of it. Compression is hardest when the text
+arrivesasastream: apassagemustbecompressedwhilethemodelisstillreading,beforeanyonehasaskeda
+question,andwhatislostthencannotberecovered. Compressedsparseattention[DeepSeek-AI,2026,Fu,
+2026]facesthesameprobleminitsfirststage,becauseitssecondstagecanonlyselectfromwhatthefirst
+hasstored.
+A compressed cache consists of entries. An entry is either a single token, kept exactly, or a group of
+tokens merged into one key and one value. With a fixed number of entries, a method has to make three
+decisions: whichtokensstayexact,whichoftheothersshareanentry,andwhatthisentryholds. Current
+methodsmakethemseparatelyandleavesomeofthemtochance. KVzap[JegouandJeblick,2026]predicts
+whichtokensmatteranddropstheothers. NCA[Fu,2026]keepsimportanttokens,butmergestheothersin
+runsoffixedlength,whichmaystraddletwounrelatedphrases. DMC[Nawrotetal.,2024]learnswhereruns
+begin,butjudgesonepositionatatime. Othermethodsmergetokenswhosekeys[Wangetal.,2024,Hu
+etal., 2025,Wu etal., 2026]or values [Bouyahiaouiet al.,2026] aresimilar. Atmost, theyweight these
+tokensbytheattentionobservedsofar[Yuanetal.,2025a,Lietal.,2026];whichofthemwillbereadlater,
+theydonotask.
+Whendoesmergingdoharm? Supposethattwotokensshareoneentry. Ifonlyoneofthemisreadlater,
+thatis,attendedtobyalatertoken,theentrycouldsimplycarryitscontent. Ifbotharereadbutsaythesame,
+1
+6202
+ceD
+52
+]LC.sc[
+2v82633.2162:viXra
+
+--- PAGE 2 ---
+(a)Whendoesmergingtwotokensdoharm? (b)Whatourmethoddoeswithablock(schematic)
+q2
+onlyoneisread: keepwhatwillberead
+currently tiger
+harmcanbeavoided Nicole currently keeps one tiger . Also Mark keeps a wolf
+q1 q2
+bothread,samecontent:
+huge large
+noharm
+q1 q2
+Nicole tiger Mark wolf keeps·keeps·one·a currently·.·Also
+bothread,differentcontent:
+Nicole tiger
+harm exactentries mergewhatdoesnotconflict:oneentrypergroup
+(c)Thecacheofoneheadwhiletextstreamsin
+first4tokens entriesofolderblocks nextblocktoreplace last128tokens,exact newtoken
+Figure1: Overview. (a)Ifdifferentqueries(q ,q )readtwotokensandthecontentsofthesetokensdiffer,
+1 2
+oneentrycannotservebothqueries. (b)Ourmethodkeepsthetokensthatascorerexpectstobereadand
+mergestheothersingroupswithlittleconflict. Thetokensofagroupneednotbeneighbours. Theexample
+isschematic;Figure2showsareallayout. (c)Theentriesofablockof64tokenstakeitsplaceonceithas
+leftthewindowofexacttokens. Latertokensreadthefirst4tokens,theentriesandthewindow.
+nothingislosteither. Butifdifferentqueriesreadthetwotokensandtheircontentsdiffer,noentrycanserve
+them all. We call this a conflict (§3.2). Conflicts depend on later queries, which do not exist yet when a
+passageiscompressed. Theyhavetobepredicted.
+Oneprediction,threedecisions. Wetrainasmallwrite-timescorer. Fromthehiddenstateofatokenand
+fromtheattentionthatthetokenhasalreadyreceived,itpredictshowstronglylaterquerieswillreadit. This
+onepredictionsteerseverystep(Figure1):
+• Keepwhatwillberead. Thetokenswiththehighestscoresstayexact.
+• Merge what does not conflict. Two of the other tokens conflict if both are likely to be read and if
+theirkeysandtheirvaluesarefarapart: tokenswithdistantkeystendtobereadbydifferentqueries,
+and distant values mean different contents. We join the tokens that conflict least, whether they are
+neighboursornot. Alllayersandheadsshareonebudget,whichgoestowheretheconflictislargest.
+• Weightbythepredictedreads. Inamergedentry,atokencountsthemore, themorestronglywe
+expectittoberead.
+Whatwefind. Wecomparelayoutsontwofrozen8Bmodelsatequalcachesize,withamergerretrained
+foreverylayout.
+1. At 8× compression the method beats a DMC-style control, an NCA-style layout and KVzap. KL
+tothefullcacheis51–78%lowerandrecallofshortfacts5–22pointshigher;taskscoresarenever
+significantlylower. OnretrievaltasksinthestyleofRULERitrecallsalmostasmuchasthefullcache.
+2. Thegaindoesnotcomefromthescoreralone. Withourscorerandourmergerineverylayout,conflict
+groups still have the lowest KL on both models: 10–17% below learned DMC-style cuts, 15–17%
+belowgroupsformedbykeydistancealone,and16–26%belowfixedruns.
+2
+
+--- PAGE 3 ---
+3. Thegainsrepeaton760questionspermodelthatwedrewafterthegroupswerefinal. Comparedwith
+everyotherlayoutthathasourscorerandourmerger,KLisagain15–27%loweronlongtextsand
+13–35%loweronretrievaltasks. At8×thishardlychangestaskscoresorrecall;at16×,onfurther
+newquestions,retrievalrecallis1.7–11.4pointshigherandshort-factrecallupto7.8points(§4.4).
+Againstthethreecontrols,KLis51–79%lowerandshort-factrecall5.5–23pointshigher.
+4. Theleadoverthethreecontrolsholdsfrom8Kto128Ktokensandfrom4×to16×compression;even
+at16×,ourmethodrecallsmorefactsthantheydoat8×,thoughatalowertaskscore. Theleadover
+theotherlayoutswithourscorerandourmergeralsoholdsat4×, onathird, smallermodelandat
+16K,32Kand128Ktokens. AgainstDMC-stylecuts,however,itislostat64Ktokensandonly2–5%
+at16×(notsignificantonLlama). Beyond64Ktokenstheconflictomitsthepredictedreads(§4.5).
+Everymaincomparisonhadapassrule,fixedbeforeanyresultexistedandjudgedonce;AppendixHlistsall
+ofthem,metornot.
+2 Related Work
+Predictingreadstodroptherest. H2O[Zhangetal.,2023]andSnapKV[Lietal.,2024b]keepthetokens
+thatreceivedmostattentionsofar. Othermethodslookahead. KVzip[Kimetal.,2025]scorestokensbyhow
+wellthecontextcanbereconstructedfromthem,andKVzap[JegouandJeblick,2026]trainsasmallmodel
+topredictsuchscoresfromhiddenstates. ExpectedAttention[Devotoetal.,2025]estimatestheattention
+offuturequeriesinclosedform. ForesightKV[Dongetal.,2026]andKVpop[Hauzenbergeretal.,2026]
+learnfromtheattentionthattokensreallyreceivelater,andLearningtoEvict[Moschellaetal.,2026]trains
+agentsforthischoice;ananalysisofwrite-timescores[Steele,2026]showshowharditis. Ourscorerisof
+thesamekind. Italsoseeshowstronglyatokenhasbeenreadsofar,andthelanguagemodelstaysfrozen.
+Thedifferenceliesinitsuse: thesemethodsdecideonlywhichtokenstodrop. Wemergetheothertokens,
+andthesamepredictionalsodecideswhichofthemshareanentryandhowmucheachofthemcountsthere.
+Ada-KV[Fengetal.,2025],PyramidKV[Caietal.,2025]andDuoAttention[Xiaoetal.,2025]dividethe
+budgetoverheadsorlayers.
+Mergingtokens. DMC[Nawrotetal.,2024]learnsforeachpositionwhethertoappendatokenortomerge
+itintothelastentry;DMS[Łan´cuckietal.,2025]delaysevictioninstead. ActivationBeacon[Zhangetal.,
+2025]trainsthemodeltocompresschunksofactivations,andLedger[Sharmaetal.,2026],concurrentwith
+ourwork,writesevictedtokensintoafixedsetofslots. Manymethodsneednotraining. CaM[Zhangetal.,
+2024],D2O[Wanetal.,2025],EMS[Lietal.,2024a],KeepKV[Tianetal.,2026b]andZSMerge[Liuetal.,
+2025] merge similar tokens, or evicted tokens into retained ones. KVMerger [Wang et al., 2024] groups
+neighbourswhosekeysaresimilar,whileSubGen[Zandiehetal.,2024],CentroidKV[Huetal.,2025]and
+SemantiCache[Wuetal.,2026]clustertokensbytheirkeys,neighboursornot. Groupingtokensthatare
+notneighboursisthusnotnew. Newiswhatdecides: aconflictofkeysandvalues,weightedbypredicted
+reads,underonebudgetforallheads. Withthesameexacttokens,groupsbykeydistancealonedoclearly
+worse(§4.3). WeightedKV[Yuanetal.,2025a],SelKV[Bouyahiaouietal.,2026]andECM[Lietal.,2026]
+weight merged values by the attention that the tokens have received so far; we weight them by the reads
+that are still to come. SelKV also merges a token only as far as its value resembles that of its target, and
+ECMarguesagainstaveragingkeys,whoseerrorsthesoftmaxamplifies;ourkeyweightsaretrainedonthe
+model’spredictions. AsymKV[CuiandXu,2025]andKVSlimmer[Liuetal.,2026]derivehowtomerge
+twoneighbourswhosekeysarealikebutwhosevaluesarenot. Arecentstudyoffrozenmodels[Anonymous,
+2026]andGRKV[Pengetal.,2026]writeevictedtokensintoretainedones;thestudyfindsnoresolvedgain
+3
+
+--- PAGE 4 ---
+overdroppingthem,mainlybecauserewritingaretainedkeyhurts. Weneverrewriteatokenthatiskept:
+mergedentrieshaveslotsoftheirown.
+Cuttingbycontent. SABlock[Chenetal.,2025],DynSplit-KV[Yeetal.,2026],SeKV[Abaskohietal.,
+2026]andGraceKV[Tianetal.,2026a]letthecontentdecidewherearunoftokensbegins,bysemantic
+segments,delimiters,surprisalorthecurvatureofthehiddenstates. Theysegmentapromptthathasbeen
+readcompletely. Wedecidewhilethetextisbeingread,separatelyforeachhead,andbythekeysandvalues
+thatamergewouldmix.
+Compressedsparseattention. NSA[Yuanetal.,2025b]andQuest[Tangetal.,2024]selectblocksor
+pages of the cache by the query. DeepSeek-V4 [DeepSeek-AI, 2026] compresses blocks at a fixed stride
+beforeitselects. NCA[Fu,2026],concurrentwithourwork,keepsanchortokensandmergestheothersin
+runsof32. Bothtrainthewholemodel. Wekeepthemodelfrozenandcomparelayouts,nottrainedsystems.
+3 Method
+3.1 Setting: entriesunderafixedbudget
+We compress the KV cache of a frozen model while text streams in. Text is processed in blocks of
+n = 64 tokens. Every attention layer keeps the first 4 tokens and the last W = 128 tokens exactly, as in
+StreamingLLM[Xiaoetal.,2024]. Theentriesofablockarecomputedonce64furthertokenshavebeen
+read. Theyreplaceitstokenswhenthewholeblockhasleftthewindow(Figure1c). EachKVheadofeach
+layerstoresitsownkeysandvaluesandiscompressedonitsown. Weindextheseheadsbyr andwriteH
+fortheirnumberoveralllayers(36×8 = 288forQwen3-8B).Table4intheappendixlistsallsymbols.
+Budget. Ablockholdsntokensineachhead,hencenH key–valuepairs. AtcompressionrateR,exactly
+∑︁H
+E = B = nH/R (1)
+r=1 r
+entries remain, where E ≥ 1 is the number of entries of head r and B is the budget of the block. For
+r
+Qwen3-8B,n = 64,H = 288andR = 8giveB = 2304,or8entriesperheadonaverage. Onlythetotalis
+fixed: headsthatarehardtocompresscanreceivemoreentriesthanothers. Asharef = 0.6ofthebudgetis
+spentonexacttokens,therestongroups. Theratereferstothecompressedblocks;withtheexactwindow,
+thewholecacheisabout7.4×smallerat8Ktokens.
+Mergedentries. AmergedentrystandsforagroupS oftokensfromoneblockandonehead. Thetokens
+need not be neighbours. The entry has one key, one value and a scalar bias. Key and value are weighted
+averages:
+k˜ = ∑︁ ωK ⊙kˆ , v˜ = ∑︁ ωV ⊙v . (2)
+S t∈S t t S t∈S t t
+Thetermsare:
+• v ∈ Rd isthevalueoftokentinthishead,anddisthedimensionofthehead.
+t
+• kˆ = RoPE(k ,t) ∈ Rd isitskeyaftertherotarypositionembedding,thatis,asaquerymeetsit. Each
+t t
+tokenthusenterstheaverageatitsownposition.
+• ωK,ωV ∈ Rd arelearnedweights(§3.5)and⊙istheelement-wiseproduct. Theweightsofthetokens
+t t
+ofagroupsumto1ineverychannel.
+4
+
+--- PAGE 5 ---
+A later query vector q reads the entry like an ordinary token, except that the bias β is added to its logit:
+√ S
+q⊤k˜ / d+β . Thebiasisneededbecause|S|termsoftheattentionsoftmaxhavebecomeone;itmakes
+S S
+upforthelostones. Asingletokenisstoredunchanged,withbias0.
+3.2 Whendoesmergingdoharm?
+Beforewedecidewhattomerge,weaskwhatamergecosts. Supposethattokensiandj ofoneheadshare
+anentry. Letα andα betheattentionthatalaterquerywouldpaytothem. Withthefullcache,thequery
+i j
+wouldreadα v +α v . Supposethatthemergedentryreceivesα +α ,asitsbiasintends;thequerythen
+i i j j i j
+readsthismuchofasinglevalue. Evenifthisvalueischosenaswellaspossible,anexpectedsquarederror
+of
+E[α2]E[α2]−E[α α ]2
+D = i j i j ∥v −v ∥2 (3)
+ij E[(α +α )2] i j
+i j
+remains,wheretheexpectationisoverthelaterqueries(derivationinAppendixA.4). Itiszerointhreecases:
+• Oneofthetokensisneverread. Theentrycouldthensimplycarrytheotherone.
+• Thesamequeriesreadbothtokensinafixedproportion. Theentrycouldthencarrythismixture.
+• Thetwovaluesareequal,sothereisnothingtomixup.
+Inallothercases,thatis,ifdifferentqueriesreadthetwotokensandtheirvaluesdiffer,novalueavoidsthe
+damage(Figure1a). Foragroupofanysize,theleastdamageisasumofsuchtermsoverallitspairs(Eq.17
+inAppendixA.4).
+Thisleavesthreethingstodecide:
+• Which tokens stay exact? A token with an entry of its own is part of no pair, so all its conflicts
+disappear.
+• Whichoftheothertokensshareanentry? Damagearisesonlybetweentokensofthesamegroup.
+• Whatdoestheentryhold? Eq.(3)assumesthebestvalue. Findingittakesknowledgeofwhatwillbe
+read.
+Allthreedependonthesameunknown,namelywhichtokenswillberead. Wethereforepredictthereads
+onceandusethepredictionthreetimes.
+3.3 Predict: whichtokenswillberead?
+Howstronglyisatokenread? Wemeasurehowstronglythequeryatpositionq readstokentbythesize
+ofwhatittakesfromit,
+αm ∥Wmv ∥
+s = max q,t O t . (4)
+r,q,t
+m∈Q(r) ∥h q ∥
+HereQ(r)isthesetofqueryheadsthatshareKVheadr,αm istheattentionthatqueryheadmpaystotat
+q,t
+positionq,andWm isitsoutputprojection,soWmv isthevectorthatthevalueoftwritesintothemodel.
+O O t
+Thenumeratoriswhattcontributesatpositionq;dividingbythenormofthehiddenstateh atthelayer
+q
+inputmakesitrelative. Wetakethemaximumoverthequeryheadsbecauseatokenmattersifanyofthem
+needsit.
+Whatcountsisthestrongestreadafterthetokenhasleftthewindow:
+y = max s . (5)
+r,t r,q,t
+q>t+W
+Whentheblockiscompressed,thesequeriesdonotexistyet. Wecancomputey onlyintraining,where
+r,t
+thewholetextisknown,andtrainascorertopredictit.
+5
+
+--- PAGE 6 ---
+Whatthescorersees. Twokindsofevidenceexistatwritetime. Oneisthecontentofthetoken,itshidden
+stateh attheinputoflayerℓ. Theotherisitshistory: 64furthertokenshavebeenreadbythen,soatleast64
+t
+laterquerieshavealreadyseeneachtokenoftheblock. Wesplitthedistanceq−tintofiverangesB (0,1–8,
+9–32,33–64and65–127)andtakethestrongestreadineach:
+ϕ = log max s . (6)
+r,t,B r,q,t
+q−t∈B
+Therangesseparatetokensthatonlytheirneighboursreadfromtokensthatarestillreadfromfaraway,which
+aremorelikelytostayusefulafterthewindow. Asixthnumber,logmax (∥Wmv ∥/∥h ∥),isthesizeofthe
+m O t t
+valueitself. Allsixneedonlyqueriesandkeysinsidetheexactwindowandthereforecostnocachememory.
+Thescore. Foraheadr inlayerℓ,twosmallnetworksprocessthisevidenceandtheiroutputsareadded:
+(︁ )︁
+z = f (h ) +g [P h ; ϕ ; π ] . (7)
+r,t ℓ t r ℓ ℓ t ℓ,t t r
+Thefirstseesonlythecontent: f isthereleasedKVzapscorer[JegouandJeblick,2026],atwo-layernetwork
+ℓ
+that we fine-tune. The second also sees the history: g is a new two-layer network whose input joins the
+ℓ
+hiddenstate,projectedto256dimensionsbyalinearmapP ,thefeaturesϕ ofallKVheadsofthelayer,
+ℓ ℓ,t
+andtheplaceπ ofthetokeninitsblock. BothnetworksoutputonenumberperKVhead,andthesubscriptr
+t
+pickstheoneofheadr.
+Trainingthescorer. Allheadsofablockcompeteforthesameexactentries,sothelossalsotreatsthe
+blockasawhole. Weturnthetargetsy andthescoresz intotwodistributionsoverthenH pairsofheadand
+token:
+y
+r,t
+ezr,t
+Y = , Z = . (8)
+r,t ∑︁
+r′,t′
+y
+r′,t′
+r,t ∑︁
+r′,t′
+ez r′,t′
+Y istheshareoftokentinallfuturereadsoftheblock,andZ isthesharethatthescorerpredicts. The
+r,t r,t
+losshastwoterms:
+∑︁
+L =− Y logZ
+score r,t r,t r,t
+(9)
++ 0.1 ∑︁ SmoothL1 (︁ z ,logy )︁ .
+nH r,t r,t r,t
+Thefirstisthecross-entropybetweenthetwodistributions. Itteachestheranking,andmistakesontokens
+withalargesharecostmost. Itdoesnotchangeifthesamenumberisaddedtoallscoresofablock,sothe
+secondtermtieseachscoretology andthustoafixedscale. SmoothL1isquadraticforsmallerrorsand
+r,t
+linear for large ones, which limits the influence of outliers. Appendix A.3 gives the training text and the
+accuracy.
+Thepredictedread. Sincethescorefollowslogy ,thenumber
+r,t
+ρ = ezr,t (10)
+t
+isthereadthatthescorerexpectsfortokent,uptoafactorthatalltokensoftheblockshare. Thenexttwo
+sectionsusez andρ andnothingelseaboutthefuture.
+t
+3.4 Keepandgroup
+Keep. ThefB tokenswiththehighestscoresoverallheadsbecomeexacttokens. Thelowest-scoredtoken
+ofaheadisneveramongthem,soeveryheadhasatleastonegroup.
+6
+
+--- PAGE 7 ---
+Howbadlydotwotokensfittogether? Fortwooftheremainingtokensiandj ofoneheadwedefinethe
+conflict
+∥x −x ∥2
+w = ρ ρ δKδV, δX = i j . (11)
+ij i j ij ij ij 1 ∑︁ ∥x ∥2
+n t t
+Eq.(3)needsthelaterqueries. Theconflictreplacesthembywhatisknownatwritetime:
+• ρ andρ arethepredictedreads. Theysayhowmuchisatstake: apairisharmlessifoneofitstokens
+i j
+ishardlyread.
+• δV isthedistancebetweenthetwovalues,asinEq.(3). Iftheyarefarapart,anaveragemixesuptheir
+ij
+content.
+• δK is the distance between the two keys kˆ and kˆ as a query meets them. It stands for the queries:
+ij i j
+tokenswithdistantkeystendtobereadbydifferentones.
+Bothdistancesaredividedbythemeansquarednormintheheadandblock, sothatconflictsofdifferent
+headscanbecompared. Becausethefourfactorsaremultiplied,aconflictislargeonlyifallofthemare.
+Beyond64Ktokensweleaveoutρ ρ (§4.5).
+i j
+Whichtokensshareanentry? Atfirsteverytokenisagroupofitsown. JoiningtwogroupsS andS′
+addstheconflictofallpairswithonetokenineach,
+c(S,S′) = ∑︁ ∑︁ w . (12)
+i∈S j∈S′ ij
+In each head we join the two groups with the smallest added conflict first, then the next two, and so on,
+whethertheyareneighboursornot. Theconflictofagroupisthesumoverallitspairs,liketheleastdamage,
+solargegroupsgrowonlyaslongasthenewtokensagreewithalltheoldonesorarehardlyread.
+Howmanygroupsdoeseachheadget? Allheadsshareonebudget. Wepoolthejoinsofallheadsand
+carryoutthecheapestonesuntil(1−f)B groupsareleft. Tomakethispossible,thecostofajoinisthe
+largestconflictthatanyjoinofitsheadhasaddedsofar. Thesecostsneverdecreasewithinahead,sonojoin
+iscarriedoutbeforetheonesitbuildson. Headswithmoreconflictkeepmoregroups. Figure2showsa
+reallayout: onegroupcollectsfunctionwordsandpunctuationfromthewholeblock,othersholdpiecesofa
+nameoraphrase.
+3.5 Merge: weightsthatfollowthepredictedreads
+Eq. (3) is the damage that remains if the best value is known. A real merger does not know it. Even if
+justonetokenofthegroupwillberead,ithastoguesswhichone. Thisguessmatters. Forelevenlayouts
+whosemergerssawonlykeys,valuesandpositions,theleastpossibledamagesayslittleabouttheKL(rank
+correlation0.37onQwenand0.09onLlama),buttheactualerrorofthemergersaysalot(0.79and0.96),
+andthiserrorisaboutfourtimestheleastone(AppendixA.5). Thescorerpredictsjustwhatsuchamerger
+lacks,soitsscoresenterthemergeweightsandthebias.
+Weights. Foreverytokentofthegroupthemergercomputes
+ω = softmax (︁ A [k ;v ]+b [o ]+g z )︁ ∈ R2d. (13)
+t t∈S r t t r t r r,t
+• [k ;v ] ∈ R2d joins the key and the value of the token, and A ∈ R2d×2d is a learned matrix that
+t t r
+turnsthemintoscores. Thekeyistakenbeforetherotaryembedding,sothistermseescontentbutno
+position.
+7
+
+--- PAGE 8 ---
+(a) one 64-token block as one head stores it (layer 24, head 0: 7 exact tokens and 4 groups)
+p u blis h i e n d si x l a n g u a g .\ e n s \ n P ass a g e _ 2 6 :\ n J i n gl e J a n gl e ( T h e Ar c h i es al b u m )\ n J i n gl e J a n gl e ist h e t hir d st u di o al b u m r el e as e b d y
+exact
+group 1
+group 2
+group 3
+group 4
+T h e Ar c h i es , a fi cti o n a b l u b bl e g u m p o p b a n d fr o m t h e Ar c hi e c o mi cs u ni v ers . e It w as pr o d u c b e y d J eff B arr y . It ist h eir first al b u m r el e as e o d n t h e
+exact
+group 1
+group 2
+group 3
+group 4
+(b) entries per block for every head of the model, mean over 121 blocks (budget: 8 on average)
+head 0 50
+25
+head 7
+0 5 10 15 20 25 30 35
+layer
+Figure2: Areallayoutofourmethod(HotpotQAdocument,Qwen3-8B,8×). (a)Oneblockasonehead
+stores it. The tokens in one lane share an entry. In this example, group 1 collects function words and
+punctuationfromthewholeblock,group2mostlypiecesofnames,andgroup4“bubblegumpopbandfrom”
+and“comicsuniverse”. (b)Entriesperblockforall288heads. Someheadskeepalmosteverytoken,many
+onlyafewentries(mean8).
+• o isthenumberoftokensofthegroupthatcomeaftert,andb [o ] ∈ R2d isalearnedvectorlooked
+t r t
+upbyo . Itmakestheweightsdependontheplaceinthegroup.
+t
+• g z addsthescoreofthescorertoeverychannel. Withg = 1andtheothertermsequal,theweights
+r r,t r
+∑︁
+arethesharesρ / ρ ofthepredictedreads.
+t t′∈S t′
+Thebrackethas2dchannels. Thesoftmaxrunsoverthetokensofthegroup,separatelyforeachchannel,so
+differentchannelscanfavourdifferenttokens. ThefirstdchannelsωK weightthekeys,thelastdchannels
+t
+ωV thevalues.
+t
+Bias. Thebiasoftheentryis
+β
+S
+= log ∑︁
+t∈S
+ezr,t − ∑︁
+t∈S
+ω¯
+t
+z
+r,t
++β
+r
+, (14)
+where ω¯ is the mean of ωK over its channels and β a learned offset per head. It has a simple reason.
+t t r
+Suppose that a later query gives token t the logit z + a, with some number a that is the same for the
+r,t
+wholegroup. Togetherthetokensthenreceiveattentioninproportionto ∑︁ ezr,t+a,whoselogarithmis
+t∈S
+log ∑︁
+t∈S
+ezr,t +a. Theaveragedkeygivesonlythemeanlogit, ∑︁
+t∈S
+ω¯
+t
+z
+r,t
++a. Thebiasisthedifference.
+If all scores are equal it is log|S|+β , the bias known from ToMe [Bolya et al., 2023]. Appendix A.2
+r
+describesathirdlearnedfactor,whichcanmovebetweenthesetwobiasesandstaysclosetotheoneabove.
+Training. Themergerlearnstokeepthemodel’spredictionsunchanged:
+L
+merge
+=
+|T
+1
+|
+∑︁
+t∈T
+KL (︁ pt
+full
+⃦ ⃦pt
+comp
+)︁ , (15)
+8
+
+--- PAGE 9 ---
+where pt and pt are the model’s next-token distributions at position t with the full and with the
+full comp
+compressedcache,andT arethepositionsfromtoken256on,whereeveryqueryreadscompressedblocks.
+OnlyA ,b ,β andthelearnedfactorschange;themodel,thescorerandtherulethatformsthegroupsstay
+r r r
+fixed. Trainingtakes400stepson2048-tokenpiecesofnovelsandPythoncodethatsharenothingwiththe
+evaluationdata(AppendixB.3). Everylayoutinthispaper,includingeverycontrol,getsitsownmergerwith
+thisrecipeandfromthesamestartingpoint.
+4 Experiments
+4.1 Setup
+Modelsandmethods. WeuseQwen3-8B[Yangetal.,2025]innon-thinkingmodeandLlama-3.1-8B-
+Instruct[Grattafiorietal.,2024],trainnomodelweightanddecodegreedily. Allmethodssharethesame
+setting: 4 first tokens and a window of 128 tokens stay exact, and blocks of 64 tokens are compressed at
+R = 8. DMC-stylecutsatlearnedboundariesandkeepsnotokensonpurpose. NCA-stylekeepsthemost
+importanttokensaccordingtoKVzap’sscoresandmergestheothersinrunsof32. KVzapisthereleased
+scorerwithitsownthreshold;itdropswhatitdoesnotkeep. “Style”meansthatwerebuildthelayoutonour
+frozenmodels,withthesamebudgetandthesamemergertrainingasours. WedonotreproduceDMCand
+NCAthemselves,whichtrainthewholemodel(seeLimitations). KVzip[Kimetal.,2025]readsthewhole
+contextbeforeitcompresses.
+Testdata. Themaintesthas820examplespermodel. Ofthese,700arelongtextsofabout8Ktokens: 400
+multi-hopquestionsfromHotpotQA[Yangetal.,2018],150ChinesequestionsfromDuReader[Heetal.,
+2018]and150ChinesemeetingtranscriptsfromVCSUM[Wuetal.,2023]. Theother120testshortfacts.
+Eachhideseightstatementssuchas“Nicolecurrentlykeepsonetiger”in3Ktokensofunrelatedtext;we
+thenaskwhichanimalNicolekeepsandwhokeepsthetiger. Aretrievaltesthas240examplespermodelin
+thestyleofRULER[Hsiehetal.,2024]: findingoneorseveralnumbers, followingvariableassignments
+andcountingwords. Wehadusedbothtestsforanearlierversionofourmethod,whoseentrieswererunsof
+neighbours(§4.6),beforewedevelopedthegroups. Wethereforedrew760newquestionspermodelafterthe
+groupswerefinalandrepeatedthetestsonthem(§4.4).
+Measures. KListhedivergenceofthemodel’snext-tokendistributionfromthatwiththefullcache(×103).
+Agreeisthewordoverlapoftheanswerswiththoseofthefullcache,Scorethetaskscoreagainstthereference
+answers,ShorttherecallofshortfactsandRULERtherecallontheretrievaltest(allin%).
+Passrules. Beforeanyexamplewasrun,wefixedthemethods,thedata,theanalysisscriptandapassrule.
+Eachcomparisonwasjudgedonce. Wesaythatourmethodbeatsanotheroneifthisrulewasmetonboth
+models: KLissignificantlylowerand,againstthethreecontrols,theintervalsalsoruleoutalossofmore
+than2pointsinthetaskscoreandofmorethan1pointintherecallofshortfacts(AppendixH).Intervalsare
+95%bootstrapintervalsoverdocuments.
+4.2 Comparisonwithothermethods
+Ourmethodbeatsallthreecontrolsonbothmodels(Table1). KLis51–78%lower,short-factrecallis5–22
+pointshigher,andnotaskscoreissignificantlylower. Ontheretrievaltestitrecalls7–16pointsmorethan
+eachcontrol,withinone(Qwen)andtwopoints(Llama)ofthefullcache.
+9
+
+--- PAGE 10 ---
+Qwen3-8B Llama-3.1-8B
+Method Exacttokensby Othertokens KL↓ Agree Score Short RULER KL↓ Agree Score Short RULER
+Fullcache all – 0.0 100.0 34.6 99.6 87.2 0.0 100.0 37.2 99.8 87.0
+KVzip(offline) KVzip dropped – 54.5 34.2 90.6 74.1 – 53.5 36.8 91.6 78.6
+KVzap KVzap dropped 124.5 48.1 31.9 84.6 70.3 83.4 47.5 33.7 77.7 71.4
+DMC-style – learnedcuts 60.0 51.7 30.9 79.5 76.2 44.7 53.1 35.6 93.2 78.5
+NCA-style KVzap runsof32 56.7 49.5 31.4 89.7 73.1 49.0 49.3 36.4 94.1 77.7
+NCA-style,ourscorer ourscorer runsof32 40.8 55.2 32.1 98.6 83.0 27.5 59.4 36.6 99.3 82.5
+Ours ourscorer conflictgroups 27.7 59.4 32.5 99.3 86.6 18.5 62.2 36.5 99.4 85.3
+Table1: Maintestandretrievaltestat8×compressionandequalcachesize. KVzipcompressesonlyafterit
+hasreadthewholecontextandhasnoKL.Bold: bestexceptfullcache.
+Qwen3-8B Llama-3.1-8B
+mainandretrievaltest newquestions mainandretrievaltest newquestions
+Layout Exact KL KL Recall KL KL Recall KL KL Recall KL KL Recall
+main retr main retr main retr main retr
+runsof32 75 38.5 – – 34.7 20.9 84.0 21.9 – – 24.6 16.0 83.8
+DMC-stylecuts 74/73 34.2 20.4 84.8 31.3 21.6 85.1 20.7 16.6 83.7 22.8 15.9 83.8
+sameconflict,onlyneighbours 60 34.9 18.8 85.5 – – – 21.5 16.4 83.7 – – –
+groupsbykeydistance 60 33.6 16.5 85.1 29.9 16.4 84.5 22.4 14.0 84.3 23.8 13.3 84.4
+conflictwithoutpredictedreads 60 35.3 17.9 84.6 – – – 21.8 13.3 84.1 – – –
+conflictgroups(ours) 60 28.5 13.9 86.6 25.2 14.3 84.4 18.5 11.0 85.3 19.4 10.5 85.2
+Table2: Layoutsthatallhaveourscorerandourmerger,sothatonlythechoiceofwhichtokenssharean
+entrydiffers. Exact: %oftheentriesthataresingletokens(Qwen/Llama). KL : 420examplesofthemain
+main
+testand520newquestions. KL andrecall: theretrievaltestandits240newquestions. Intervals: Tables5
+retr
+and10.
+KVzip has read the whole context before it decides. At the same number of entries our recall is still
+higher,by8–9pointsonshortfactsandby12(Qwen)and7points(Llama)ontheretrievaltest. KVzip’s
+score on the long texts is 1.7 points higher on Qwen and level on Llama. Even with twice our entries, a
+CentroidKV-stylemergerbykeysimilarity[Huetal.,2025]recalls13–36pointslessontheretrievaltest
+(AppendixC.4). H2O-andSnapKV-stylemethods,whichkeeponlythemostattendedtokens,fallfarbehind
+(AppendixC.5).
+4.3 Whichdecisionbringsthegain?
+Thescoreralonehelpsalot: itlowerstheKLoftheNCA-stylelayoutby28and44%(Table1). Everylayout
+coulduseit. Wethereforegiveeverylayoutourscorerand ourmerger(thelattertrainedanew)andcompare
+again(Table2).
+Whichtokensshareanentry? ConflictgroupshavethelowestKLonbothmodels. Itis16.6%(Qwen)
+and 10.3% (Llama) lower than with learned DMC-style cuts, and 32 and 34% lower on the retrieval test.
+Thesecutskeepmoretokensexactly,whichisnohandicap(AppendixB.1). Againstfixedruns,KLis25.9
+and15.5%lower.
+Distanttokensandtherightmeasure. Withthesameexacttokens,KLis22and16%higheriftheconflict
+onlyplacescutsbetweenneighbours. Withfreegroups,itis18and21%higherifkeydistancealoneforms
+them,asinearlierwork[Huetal.,2025,Wuetal.,2026],and23and17%higheriftheconflictleavesout
+thepredictedreads. NoneofthethreesignificantlybeatsDMC-stylecutsonthemaintest. Ondevelopment
+data,droppingeitherdistancecosts10–19%(AppendixD).
+10
+
+--- PAGE 11 ---
+Whattheentryholds. Thepredictedreadshelpinsidetheentry,too. Wetrainedthemergerforthesame
+groupswithoutthescoresandchangednothingelse. Withthescores,KLis7.6%(Qwen)and24.2%(Llama)
+lower;thisrulewasmet.
+4.4 Newquestions
+The gains in KL repeat on the 760 new questions per model (§4.1; Table 2, right). With our scorer and
+ourmergerineverylayout,theKLofourgroupsis15–27%loweronthelongtextsand13–35%loweron
+retrieval,inalltwelvecomparisons(rulesmet). Theanswersonthelongtextsalsoagree2–8pointsmore
+withthoseofthefullcache. On17furtherLongBenchtasks,meanKLisagain20–30%lowerthanwiththese
+layoutsand56–80%lowerthanwiththethreecontrols;theoneexceptionisPassageCount(AppendixD.3).
+FromKLtotaskmetrics. LowerKLreachesrecalloncemoreislost. At16×, on1,000newretrieval
+questionspermodel,oursrecalls1.7–11.4pointsmorethaneachofthethreelayoutswithourscorerand
+ourmerger,eachtimesignificantly. On200newtextswithshortfactsitrecalls1.7–7.8pointsmore,buton
+QwenitislevelwithDMC-stylecuts(AppendixE.3). At8×thereislittlelefttogain: withourscorer,every
+layoutalreadyrecallswithin4pointsofthefullcache. Overall2,080answerstolongtexts,ourtaskscore
+differsfromthatofDMC-stylecuts,key-distancegroupsandrunsby−0.1,+0.7and+0.5points,noneof
+itsignificant(AppendixD.3). Overalllayouts,agreementandrecallfollowKLclosely(rankcorrelations
+−0.92to−1.00;AppendixD.2).
+Againstthethreecontrolsandourcuts. KLis51–79%lowerthanwiththecontrolsofTable1,andrecall
+is5.5–23pointshigheronshortfactsand7–14pointshigheronretrieval. Againstourownpair-conflictcuts
+(§4.6), KL is 25 and 35% lower. Both rules were not met, each by one margin: a loss of 2 points is not
+excluded for the task score against the NCA-style layout on Llama (−0.4 [−2.6,+2.0]), nor for retrieval
+recallagainstourcutsonQwen(−1.3[−3.1,+0.5]).
+4.5 Longertextsandothercompressionrates
+Longertexts. Theleadoverthethreecontrolsholdsateverylength(Table3). At16Ktokensourtaskscore
+is3–6pointshigher. At128Ktokensourrecallis20and27pointshigherthanwiththeDMC-andNCA-style
+controls(bothsetstogether)and51pointshigherthanwithKVzap(set(b)). Againstthelayoutswithour
+scorerandourmergertheleadholdsat16Kand32Ktokens,too,atleveltaskscores(at32K,DMC-style
+cutsonQwen: 1.8pointshigher;AppendixE).At64KtokensitislosttoDMC-stylecuts(rulenotmet): our
+groupsloseonthenumberedpassageheadersofHotpotQA.Elsewherethetwoarelevel.
+Onechangebeyond64Ktokens. At128Ktokensthegroupsfirstlosttoourowncuts(§4.6): KLwas35%
+higher(rulenotmet). Themaincauseisthefactorρ ρ inEq.(11). Thepredictionsfitdistantqueriesless
+i j
+wellandoverstatehowmuchthereadsoftwotokensdiffer. Nearthemodel’slengthlimitthecompressed
+part is read two to three times as much, so these errors weigh more. Training the scorer on texts of up to
+32Ktokensdidnothelp(AppendixE.2). Beyond64Ktokenswethereforeleavethefactorout;nothingis
+trainedagain. Wefixedthisondevelopmenttextsandthendrew32newtextsof128Ktokens. Onthem,KL
+is13.3%[10.6,15.8]lowerthanwithourcutsand13–44%lowerthanwiththethreelayoutsthathaveour
+scorerandourmerger(bothrulesmet). On32furthertextsitisagainthelowest,6.5%[1.8,10.9]belowthat
+ofDMC-stylecuts. Recalldiffersfromtheirsby+2.9and−5.9pointsonthetwosets,neithersignificant. If
+thelengthisnotknowninadvance,thesquarerootofthefactorisacompromise: ontestdataitcostsnextto
+nothinginKLat8Ktokensand3.8%at128K,butthereitsleadoverDMC-stylecutsisnotsignificant(rule
+notmet;AppendixE.2).
+11
+
+--- PAGE 12 ---
+Controls DMCcuts† Keydist.† Runs†
+Qwen3-8B
+8K,8× 51–78 16.6 15.1 25.9
+16K,8× 57–81 24.8 17.5 27.5
+32K,8× 45–78 24.1 14.4 26.0
+8K,4× 62–82 31.1 23.9 39.7
+8K,16× 40–67 4.5 4.9 14.5
+Llama-3.1-8B
+8K,8× 59–78 10.3 17.2 15.5
+16K,8× 62–82 18.0 24.9 25.1
+32K,8× 48–80 14.9 21.5 20.2
+64K,8× 42–86 14.5higher 9.6 12.7
+128K,8×(a) 57–65‡ 13.4 19.7 43.8
+128K,8×(b) 52–92 6.5 15.6 36.5
+8K,4× 73–92 26.6 34.3 30.9
+8K,16× 45–63 2.2(n.s.) 7.4 16.6
+Table3: Howmuchlower(%)ourKLis. Controls: rangeoverthethreecontrols(‡withoutKVzap). †Withour
+scorerandourmerger. Thetextsof64Kand128Karenew(128K:twosets). n.s.: notsignificant. Intervals:
+AppendixE.
+Other rates, seeds and models. At 16× ours still recalls 95 and 97% of the short facts, the controls
+27–53%. Evenwithtwiceasmanyentries(8×),theyrecall2–20pointsfewershortfactsthanoursand2–9
+pointslessinretrieval(rulesmetonthenewquestions,buttheirtaskscoreis2–5pointshigher). Against
+thecontrolsat4×,oursat8×islevelorbetteronLlama,butonQwen1–2pointsbehindintaskscoreand
+retrieval(rulenotmet;AppendixE.4). AgainstDMC-stylecutswithourscorerandourmerger,theleadat
+16×issmall,andonLlamanotsignificant(rulenotmet;AppendixE.3). Theorderholdswithasecondseed
+(AppendixD.5)andonQwen3-4B,withascorertrainedfromscratch(AppendixD.6). Inall,KLislowerin
+74of75comparisonswithlayoutsthathaveourscorerandmerger(73significant;Table16). Theorderalso
+holdsifeachqueryheadreadsonlyits256or64bestentries,pickedbyanoracle,asincompressedsparse
+attention: KLis11–26and4–21%lower(rulemet;AppendixD.7).
+4.6 Ifanentrymustbearun
+Ifanentrymuststandforneighbours,aconflictcanalsosaywheretocut. Suchpair-conflictcutswereour
+methodwhenthemaintestwasnew. Theybeatthethreecontrolsonbothmodels,with35–71%lowerKL,
+andequal-lengthrunsandtheruleofGraceKV[Tianetal.,2026a]atthesameexacttokens,by6–8%,but
+learnedDMC-stylecutsonQwenonly(rulenotmet;AppendixF).
+4.7 Cost
+At8×everymerginglayoutstores12.6%oftheexactcache. Ourscoreradds1.5%totheparametersofthe
+model. Trainingtakes7–10hourspermodelononeA100. WithfusedGPUkernels,thewholecompression
+steptakes4.7msperblock;themodelitselfneeds7–9msforit. Wehavenokernelforattentionoverthe
+compressedcacheandclaimnoend-to-endspeed-up(AppendixG).
+12
+
+--- PAGE 13 ---
+5 Conclusion
+Ifdifferentqueriesreadtwotokenswhosecontentsdiffer,nomergedentrycanserveboth. Acompressorthat
+worksbeforethequestionisknownmustthereforepredictwhatwillberead,andcanusethisoneprediction
+foreverydecision: whichtokenstokeep,whichtomerge,andhowtoweightthem. Atthesamecachesize,
+andontextsof8Kto128Ktokens,theconflictgroupsthatfollowfromitareonaverageclosertothefull
+cachethaneveryotherlayoutwetested;at8Kto32Kandat128Ktokensthisholdsevenwhentheothers
+getourscorerandourmerger. Mostroomisleftintheprediction: ourscorerfindsonly54–63%ofwhata
+perfectchoicewouldkeep(AppendixA.3).
+Limitations
+Layouts,notpublishedsystems. DMCandNCAtrainthewholemodel. Werebuildtheirlayoutsonthe
+samefrozenmodelswiththesamemergertraining. ThereleasedDMCcheckpointsareLlama-2modelswith
+acontextof4Ktokens,tooshortforour8K-tokentests,andretrainingourmodelswouldtaketensofbillions
+oftokens;forNCAwefoundnopubliccodeorcheckpoints. WedonotcomparewithDMS[Łan´cuckietal.,
+2025]andKVpop[Hauzenbergeretal.,2026],whichfine-tunethewholemodel. KVzapusesitsreleased
+scorerandthreshold. KVzipisourportofapublicimplementation,testedat8×andupto8Ktokens. H2O
+andSnapKVareadaptedtoastreamandseelessthanintheiroriginaluse. Ourresultscomparelayouts,not
+thepublishedsystems.
+Noend-to-endspeed-up. AllqualityresultscomefromPyTorchreferenceimplementations,whichare
+slowerthanthemodelitself. Ourfusedkernelscoverthecompressionsteponly. Thebudgetofablockis
+sharedbyalllayers,soablockcanbecompressedonlyaftereverylayerhasprocessedit,whichprevents
+layer-parallelcompression. Headsholddifferentnumbersofentries,soarealsystemneedsattentionover
+raggedcachesorlosespartofthesavingtopadding.
+Scope. Wetestedtwo8Bmodelsand,onpartofthetests,one4Bmodel,mainlyat8×andwithtextsof
+about8Ktokens. Thetestsat64Kand128KcoveronlyLlama,withfewexamples,andthesetat32Khas
+aboutelevensourcedocuments. Beyond64Ktokensthepredictedreadshavetostayoutoftheconflict. One
+hastoknowinadvancehowlongatextmaybecome,oracceptasmalllosswiththeirsquareroot(§4.5). The
+groupshavetwoweakspots. HeaderswithrunningnumberscostthemtheleadoverDMC-stylecutswith
+ourscorerandourmergerat64Ktokens(AppendixE.2),andonLlamatheylosetothesecutswhereatext
+repeatswholeparagraphs(AppendixD.3). Wehavenoresultsbeyond128Ktokens. ChineseROUGE-Lis
+computedovercharacters. Ourevidenceisaboutfrozenmodelswhosequeriesreadallcompressedentries;it
+saysnothingaboutmodelstrainedforcompressedsparseattention. Readingonlythetopentrieswastested
+onlywithanoracleinsteadofatrainedselector(AppendixD.7).
+Development. The scorer and the cuts were developed after earlier versions had failed their tests and
+afterwehadliftedourownrulesagainstgoingon. Thegroupscamelater,whenthetestresultsofthecuts
+wereknown, andthemainandtheretrievaltestusethesameexamplesagain. Onlythenewquestionsof
+Section4.4,thenewtextsof64Kand128Ktokens,the17furthertasksandthenewrecallquestionsat16×
+areafirstuseofdataforthegroups. AppendixHliststheserulesandeveryround,includingthenegative
+ones.
+13
+
+--- PAGE 14 ---
+Ethical Considerations
+WeusedOpenAI’sChatGPTandCodexandAnthropic’sClaudetoassistwithliteraturesearch,thedevelop-
+mentofexperimentcode,thepreparationoffiguresandtables,andthepolishingofthetext. Theauthors
+haveverifiedtheoutputsandtakefullresponsibilityforthem.
+References
+AmirhosseinAbaskohi,GiuseppeCarenini,PeterWest,andYuhangHe.SeKV:Resolution-adaptiveKVcache
+withhierarchicalsemanticmemoryforlong-contextLLMinference. arXivpreprintarXiv:2606.31145,
+2026.
+Anonymous. On the limits of KV cache merging. OpenReview, submitted to ICLR 2027, 2026. https:
+//openreview.net/forum?id=0YVzutZXGO.
+Yushi Bai, Xin Lv, Jiajie Zhang, Hongchang Lyu, Jiankai Tang, Zhidian Huang, Zhengxiao Du, Xiao
+Liu,AohanZeng,LeiHou,YuxiaoDong,JieTang,andJuanziLi. LongBench: Abilingual,multitask
+benchmarkforlongcontextunderstanding. InProceedingsofthe62ndAnnualMeetingoftheAssociation
+forComputationalLinguistics(Volume1: LongPapers),pages3119–3137,2024.
+DanielBolya,Cheng-YangFu,XiaoliangDai,PeizhaoZhang,ChristophFeichtenhofer,andJudyHoffman.
+Token merging: Your ViT but faster. In International Conference on Learning Representations, 2023.
+arXiv:2210.09461.
+SoumiaBouyahiaoui,ManelKaralaouar,AichaBoutorh,andMohamedHadjAmeur. SelKV:SelectiveKV
+cachemergingwithper-tokenmerge-or-dropandattentioncompensation.arXivpreprintarXiv:2607.16213,
+2026.
+ZefanCai,YichiZhang,BofeiGao,YuliangLiu,YuchengLi,TianyuLiu,KemingLu,WayneXiong,Yue
+Dong, Junjie Hu, and Wen Xiao. PyramidKV: Dynamic KV cache compression based on pyramidal
+informationfunneling. InConferenceonLanguageModeling,2025. arXiv:2406.02069.
+JinhanChen,JianchunLiu,HongliXu,XianjunGao,andShilongWang. SABlock: Semantic-awareKV
+cacheevictionwithadaptivecompressionblocksize. arXivpreprintarXiv:2510.22556,2025.
+Wanyun Cui and Mingwei Xu. Homogeneous keys, heterogeneous values: Exploiting local KV cache
+asymmetry for long-context LLMs. In Advances in Neural Information Processing Systems, 2025.
+arXiv:2506.05410.
+DeepSeek-AI. DeepSeek-V4: Towardshighlyefficientmillion-tokencontextintelligence. arXivpreprint
+arXiv:2606.19348,2026.
+Alessio Devoto, Maximilian Jeblick, and Simon Jégou. Expected attention: KV cache compression by
+estimatingattentionfromfuturequeriesdistribution. arXivpreprintarXiv:2510.00636,2025.
+ZicanDong,PeiyuLiu,JunyiLi,ZhipengChen,HanPeng,ShuoWang,andWayneXinZhao. ForesightKV:
+OptimizingKVcacheevictionforreasoningmodelsbylearninglong-termcontribution. InProceedingsof
+the43rdInternationalConferenceonMachineLearning,volume306ofProceedingsofMachineLearning
+Research,pages25944–25963,2026.
+14
+
+--- PAGE 15 ---
+YuanFeng,JunlinLv,YukunCao,XikeXie,andS.KevinZhou. Ada-KV:OptimizingKVcacheevictionby
+adaptivebudgetallocationforefficientLLMinference. InAdvancesinNeuralInformationProcessing
+Systems,2025. arXiv:2407.11550.
+YaoshengFu. Nativecompressedattention: Trainableattentionwithnon-uniformKVcompression. arXiv
+preprintarXiv:2612.00550,2026.
+AaronGrattafiori,AbhimanyuDubey,AbhinavJauhri,AbhinavPandey,AbhishekKadian,AhmadAl-Dahle,
+AieshaLetman,AkhilMathur,etal. TheLlama3herdofmodels. arXivpreprintarXiv:2407.21783,2024.
+LukasHauzenberger,NiklasSchmidinger,Anamaria-RobertaHartl,DavidStap,ThomasSchmied,Sebastian
+Böck,GünterKlambauer,andSeppHochreiter. KVpop–key-valuecachecompressionwithpredictive
+onlinepruning. arXivpreprintarXiv:2607.05061,2026.
+WeiHe,KaiLiu,JingLiu,YajuanLyu,ShiqiZhao,XinyanXiao,YuanLiu,YizhongWang,HuaWu,Qiaoqiao
+She, Xuan Liu, Tian Wu, and Haifeng Wang. DuReader: a Chinese machine reading comprehension
+datasetfromreal-worldapplications. InProceedingsoftheWorkshoponMachineReadingforQuestion
+Answering,pages37–46,2018.
+Cheng-PingHsieh,SimengSun,SamuelKriman,ShantanuAcharya,DimaRekesh,FeiJia,YangZhang,
+and Boris Ginsburg. RULER: What’s the real context size of your long-context language models? In
+ConferenceonLanguageModeling,2024. arXiv:2404.06654.
+Jie Hu, Shengnan Wang, Yutong He, Ping Gong, Jiawei Yi, Juncheng Zhang, Youhui Bai, Renhai Chen,
+GongZhang,ChengLi,andKunYuan. CentroidKV:Efficientlong-contextLLMinferenceviaKVcache
+clustering. arXivpreprintarXiv:2506.11418,2025.
+Luyang Huang, Shuyang Cao, Nikolaus Parulian, Heng Ji, and Lu Wang. Efficient attentions for long
+documentsummarization. InProceedingsofthe2021ConferenceoftheNorthAmericanChapterofthe
+AssociationforComputationalLinguistics: HumanLanguageTechnologies,pages1419–1436,2021.
+SimonJegouandMaximilianJeblick. KVzap: Fast,adaptive,andfaithfulKVcachepruning. arXivpreprint
+arXiv:2601.07891,2026.
+Jang-Hyun Kim, Jinuk Kim, Sangwoo Kwon, Jae W. Lee, Sangdoo Yun, and Hyun Oh Song. KVzip:
+Query-agnosticKVcachecompressionwithcontextreconstruction. InAdvancesinNeuralInformation
+ProcessingSystems,2025. arXiv:2505.23416.
+Tomáš Kocˇiský, Jonathan Schwarz, Phil Blunsom, Chris Dyer, Karl Moritz Hermann, Gábor Melis, and
+EdwardGrefenstette. TheNarrativeQAreadingcomprehensionchallenge. TransactionsoftheAssociation
+forComputationalLinguistics,6:317–328,2018.
+Adrian Łan´cucki, Konrad Staniszewski, Piotr Nawrot, and Edoardo M. Ponti. Inference-time hyper-
+scaling with KV cache compression. In Advances in Neural Information Processing Systems, 2025.
+arXiv:2506.05345.
+PengzhanLi,YixuanWang,andWanxiangChe. Expectedcontributionmatching: Optimalvaluemerging
+forKVcachecompression. InFindingsoftheAssociationforComputationalLinguistics: EMNLP2026,
+pages19446–19458,2026.
+Yingxin Li, Ye Li, Yuan Meng, Xinzhu Ma, Zihan Geng, Shutao Xia, and Zhi Wang. EMS: Adaptive
+evict-then-mergestrategyforhead-wiseKVcachecompressionbasedonglobal-localimportance. arXiv
+preprintarXiv:2412.08521,2024a.
+15
+
+--- PAGE 16 ---
+YuhongLi,YingbingHuang,BowenYang,BharatVenkitesh,AcyrLocatelli,HanchenYe,TianleCai,Patrick
+Lewis,andDemingChen. SnapKV:LLMknowswhatyouarelookingforbeforegeneration. InAdvances
+inNeuralInformationProcessingSystems,2024b. arXiv:2404.14469.
+Chin-YewLin. ROUGE:Apackageforautomaticevaluationofsummaries. InTextSummarizationBranches
+Out,pages74–81,2004.
+Lianjun Liu, Hongli An, Weiqi Yan, Xin Du, Shengchuan Zhang, Huazhong Liu, and Yunshan Zhong.
+KVSlimmer: TheoreticalinsightsandpracticaloptimizationsforasymmetricKVmerging. arXivpreprint
+arXiv:2603.00907,2026.
+Xin Liu, Xudong Wang, Pei Liu, and Guoming Tang. ZSMerge: Zero-shot KV cache compression for
+memory-efficientlong-contextLLMs. arXivpreprintarXiv:2503.10714,2025.
+LucaMoschella,LauraManduchi,andOzanSener. Learningtoevictfromkey-valuecache. InProceedingsof
+the43rdInternationalConferenceonMachineLearning,volume306ofProceedingsofMachineLearning
+Research,pages90470–90496,2026.
+PiotrNawrot,AdrianŁan´cucki,MarcinChochowski,DavidTarjan,andEdoardoM.Ponti. Dynamicmemory
+compression: Retrofitting LLMs for accelerated inference. In Proceedings of the 41st International
+ConferenceonMachineLearning,pages37396–37412,2024. arXiv:2403.09636.
+George L. Nemhauser, Laurence A. Wolsey, and Marshall L. Fisher. An analysis of approximations for
+maximizingsubmodularsetfunctions—I. MathematicalProgramming,14(1):265–294,1978.
+Bowen Peng, Jeffrey Quesnelle, Honglu Fan, and Enrico Shippole. YaRN: Efficient context window
+extension of large language models. In International Conference on Learning Representations, 2024.
+arXiv:2309.00071.
+JunjiePeng,YouWu,HaoyiWu,JialongHan,XiaohuaXie,KeweiTu,andJianhuangLai. GRKV:Global
+regression for training-free KV cache compression in long-context LLMs. In Proceedings of the 2026
+ConferenceonEmpiricalMethodsinNaturalLanguageProcessing,pages49990–50014,2026.
+JackW.Rae,AnnaPotapenko,SiddhantM.Jayakumar,andTimothyP.Lillicrap. Compressivetransformers
+for long-range sequence modelling. In International Conference on Learning Representations, 2020.
+arXiv:1911.05507.
+AaravSharma,PriyaNair,MeeraGupta,RohanMehta,andAnanyaGupta. Writebeforeyouevict: Constant-
+memorystreamingwithacausalpathtooldcontent. arXivpreprintarXiv:2612.21479,2026.
+Brady Steele. On the limits of learned importance scoring for KV cache compression. arXiv preprint
+arXiv:2601.14279,2026.
+JiamingTang,YilongZhao,KanZhu,GuangxuanXiao,BarisKasikci,andSongHan. Quest: Query-aware
+sparsityforefficientlong-contextLLMinference. InProceedingsofthe41stInternationalConferenceon
+MachineLearning,pages47901–47911,2024. arXiv:2406.10774.
+HaolinTian,YuzheLiu,andTonghanWang. Everycacheentryearnsitsplace: Globalallocationofresolution
+andcoverageforKVcachecompression. arXivpreprintarXiv:2608.07001,2026a.
+YuxuanTian,ZihanWang,YeboPeng,AomufeiYuan,ZhimingWang,BairenYi,XinLiu,YongCui,and
+TongYang. KeepKV:AchievingperiodiclosslessKVcachecompressionforefficientLLMinference.
+ProceedingsoftheAAAIConferenceonArtificialIntelligence,40(39):33259–33267,2026b.
+16
+
+--- PAGE 17 ---
+Harsh Trivedi, Niranjan Balasubramanian, Tushar Khot, and Ashish Sabharwal. MuSiQue: Multihop
+questions via single-hop question composition. Transactions of the Association for Computational
+Linguistics,10:539–554,2022.
+Zhongwei Wan, Xinjian Wu, Yu Zhang, Yi Xin, Chaofan Tao, Zhihong Zhu, Xin Wang, Siqi Luo, Jing
+Xiong,LongyueWang,andMiZhang. D2O:Dynamicdiscriminativeoperationsforefficientlong-context
+inference of large language models. In International Conference on Learning Representations, 2025.
+arXiv:2406.13035.
+ZhengWang,BoxiaoJin,ZhongzhiYu,andMinjiaZhang. Modeltellsyouwheretomerge: AdaptiveKV
+cachemergingforLLMsonlong-contexttasks. arXivpreprintarXiv:2407.08454,2024.
+Han Wu, Mingjie Zhan, Haochen Tan, Zhaohui Hou, Ding Liang, and Linqi Song. VCSUM: A versatile
+Chinesemeetingsummarizationdataset. InFindingsoftheAssociationforComputationalLinguistics:
+ACL2023,pages6065–6079,2023.
+ShunlongWu,HaiLin,ShaoshenChen,TingweiLu,YongqinZeng,ShaoxiongZhan,Hai-TaoZheng,and
+Hong-GeeKim. SemantiCache: EfficientKVcachecompressionviasemanticchunkingandclustered
+merging. InIEEEInternationalConferenceonAcoustics,SpeechandSignalProcessing(ICASSP),pages
+19562–19566,2026.
+GuangxuanXiao,YuandongTian,BeidiChen,SongHan,andMikeLewis. Efficientstreaminglanguagemod-
+elswithattentionsinks.InInternationalConferenceonLearningRepresentations,2024.arXiv:2309.17453.
+Guangxuan Xiao, Jiaming Tang, Jingwei Zuo, Junxian Guo, Shang Yang, Haotian Tang, Yao Fu, and
+SongHan. DuoAttention: Efficientlong-contextLLMinferencewithretrievalandstreamingheads. In
+InternationalConferenceonLearningRepresentations,2025. arXiv:2410.10819.
+AnYang,AnfengLi,BaosongYang,BeichenZhang,BinyuanHui,BoZheng,BowenYu,ChangGao,etal.
+Qwen3technicalreport. arXivpreprintarXiv:2505.09388,2025.
+ZhilinYang,PengQi,SaizhengZhang,YoshuaBengio,WilliamCohen,RuslanSalakhutdinov,andChristo-
+pher D. Manning. HotpotQA: A dataset for diverse, explainable multi-hop question answering. In
+Proceedings of the 2018 Conference on Empirical Methods in Natural Language Processing, pages
+2369–2380,2018.
+JiancaiYe, JunLiu, QingchenLi, TianlangZhao, HanbinZhang, JiayiPan, NingyiXu, andGuohaoDai.
+DynSplit-KV: Dynamic semantic splitting for KVCache compression in efficient long-context LLM
+inference. arXivpreprintarXiv:2602.03184,2026.
+Jian Yuan, Ziwei He, Haoli Bai, Jingwen Leng, and Bo Jiang. WeightedKV: Attention scores weighted
+key-value cache merging for large language models. In IEEE International Conference on Acoustics,
+SpeechandSignalProcessing(ICASSP),2025a. arXiv:2503.01330.
+JingyangYuan,HuazuoGao,DamaiDai,JunyuLuo,LiangZhao,ZhengyanZhang,ZhendaXie,Yuxing
+Wei,LeanWang,ZhipingXiao,YuqingWang,ChongRuan,MingZhang,WenfengLiang,andWangding
+Zeng. Nativesparseattention: Hardware-alignedandnativelytrainablesparseattention. InProceedingsof
+the63rdAnnualMeetingoftheAssociationforComputationalLinguistics(Volume1: LongPapers),pages
+23078–23097,2025b.
+AmirZandieh,InsuHan,VahabMirrokni,andAminKarbasi. SubGen: Tokengenerationinsublineartime
+andmemory. arXivpreprintarXiv:2402.06082,2024.
+17
+
+--- PAGE 18 ---
+Algorithm1Compressingoneblock(allheadsatonce).
+Require: keyskˆ,valuesvandhiddenstateshoftheblockforallH heads;queriesinthewindow;budgetB =nH/R;
+sharef
+1: z ←scores(Eq.7);ρ←ez (Eq.10)
+2: X ←thefBtokenswiththehighestscoresoverallheads,neverthelowest-scoredtokenofahead
+3: foreachheaddo
+4: startwithonegroupforeverytokenthatisnotinX
+5: whilemorethanonegroupisleftdo
+6: jointhetwogroupswiththesmallestaddedconflict(Eqs.11,12)
+7: recordthisjoin;itscostisthelargestconflictaddedinthisheadsofar
+8: endwhile
+9: endfor
+10: carryoutthejoinswiththelowestcostsoverallheadsuntil(1−f)Bgroupsareleft
+11: writeoneexactentryforeachtokeninX andonemergedentryforeachgroup(Eqs.2,13,14)
+12: returnBentries,readableoncetheblockhasleftthewindow
+PeitianZhang,ZhengLiu,ShitaoXiao,NingluShao,QiweiYe,andZhichengDou.Longcontextcompression
+withactivationbeacon. InInternationalConferenceonLearningRepresentations,2025. arXiv:2401.03462.
+YuxinZhang,YuxuanDu,GenLuo,YunshanZhong,ZhenyuZhang,ShiweiLiu,andRongrongJi. CaM:
+Cachemergingformemory-efficientLLMsinference. InProceedingsofthe41stInternationalConference
+onMachineLearning,pages58840–58850,2024.
+ZhenyuZhang,YingSheng,TianyiZhou,TianlongChen,LianminZheng,RuisiCai,ZhaoSong,Yuandong
+Tian, Christopher Ré, Clark Barrett, Zhangyang Wang, and Beidi Chen. H O: Heavy-hitter oracle for
+2
+efficientgenerativeinferenceoflargelanguagemodels. InAdvancesinNeuralInformationProcessing
+Systems,2023. arXiv:2306.14048.
+MingZhong,DaYin,TaoYu,AhmadZaidi,MutethiaMutuma,RahulJha,AhmedHassanAwadallah,Asli
+Celikyilmaz,YangLiu,XipengQiu,andDragomirRadev. QMSum: Anewbenchmarkforquery-based
+multi-domain meeting summarization. In Proceedings of the 2021 Conference of the North American
+ChapteroftheAssociationforComputationalLinguistics: HumanLanguageTechnologies,pages5905–
+5921,2021.
+A Method details
+Algorithm1liststhestepsforoneblockandTable4themainsymbols.
+A.1 Formingthegroups
+Thejoinsofaheadarefoundoneaftertheother: alwaysthetwogroupswhoseunionaddstheleastconflict.
+TheircostsaremadecomparableacrossheadsasdescribedinSection3.4. Onlytheratiosofthepredicted
+readsmatter,sinceacommonfactorchangesallcostsofablockalike. Agroupthatendswithasingletoken
+storesitexactly;thisraisestheshareofexactentriesfrom60.0to60.1%. Theruleisaheuristicwithouta
+guarantee. Forcutsthereisone(AppendixF).
+18
+
+--- PAGE 19 ---
+Symbol Meaning
+n,W tokensperblock(64);exactwindow(128)
+r,H KVheadofonelayer;numberoftheseoveralllayers
+t,i,j;q tokenpositions;positionofalaterquery
+R,B,E compressionrate;budgetnH/R;entriesofheadr
+r
+f shareofthebudgetspentonexacttokens(0.6)
+k ,v ∈Rd;kˆ keybeforeRoPEandvalueofatoken;keyafterRoPE
+t t t
+h hiddenstateofatokenattheinputofalayer
+t
+α ,D attentionofalaterquerytoi;damageofmergingi,j
+i ij
+s howstronglyqueryqreadstokent
+r,q,t
+y ;z strongestreadafterthewindow(target);itsscore
+r,t r,t
+ρ
+t
+=ezt predictedreadoftokent
+ϕ,π readsinsidethewindow;placeintheblock
+t
+δK,δV,w keydistance,valuedistance;conflict
+ij ij ij
+S,c(S,S′) group;conflictthatjoiningtwogroupsadds
+o numberofgrouptokensaftert
+t
+ω ;g mergeweights,oneperchannel;learnedfactorofthescore
+t r
+k˜ ,v˜ ,β key,valueandattentionbiasofanentry
+S S S
+Table4: Mainsymbols. ThecutsofAppendixFhaveafewoftheirown.
+A.2 Learnedfactorsofthemerger
+Thefactorg ofEq.(13)hasonevalueforthekeychannelsandoneforthevaluechannels. Athirdfactorh
+r r
+movesbetweenthebiasofEq.(14)andthatofToMe:
+(︂ )︂
+β
+S
+= (1−h
+r
+)log|S|+h
+r
+log ∑︁
+t∈S
+ezr,t − ∑︁
+t∈S
+ω¯
+t
+z
+r,t
++β
+r
+. (16)
+Allthreestartat1andstayclosetoit: theirmediansovertheheadsare1.08,1.05and0.95onQwenand
+1.15,1.04and0.99onLlama. Withitslearningrate,afactorcanmovebyatmostabout0.9duringtraining
+(AppendixB.3),sothesevaluesshowthat1isagoodstart,notthatthescoresareneeded. Section4.3tests
+thatwithamergerthatistrainedwithoutthem.
+A.3 Scorer
+Details. The features of Eq. (6) are recomputed from the queries and keys in the exact window. The
+networkg seesthoseofallKVheadsofitslayer. ThenormsinEq.(4)usethehiddenstatebeforethelayer’s
+ℓ
+normalisation;theh thatentersthenetworkshaspassedit. Logfeaturesandpositionsarerescaledbyfixed
+t
+constants.
+Trainingtext. Itcomesfromthesamesourcesasthatofthemerger. Halfofthesamplesare4Ktokens
+ofcontinuoustext. Theotherhalfgive1.9Ktokensandthenrepeatthem,cutintopiecesof240tokensin
+shuffledorder,sothatthemodelhastoreadfromfarback.
+Accuracy. On held-out training text we take the 1/32 of tokens with the highest scores in a block and
+comparethesumoftheiry withthatofthebestpossiblechoice. Ourscorerreaches54%(Qwen)and63%
+r,t
+(Llama)ofit,theKVzapscorer35and32%.
+19
+
+--- PAGE 20 ---
+Whichinputshelp? WetestedthisondevelopmentdatawiththecutsofAppendixFinplaceofthegroups.
+Compared with KVzap’s scores, a scorer that sees only the fine-tuned hidden state lowers KL by 11.9%.
+Adding the reads in the window lowers it by 18.7% [−22.5,−14.7]; the reads alone account for −7.8%
+[−13.3,−2.8]. Trained on continuous text only, the same scorer gives −13.7%. Short-fact recall rises by
+5.0–5.8pointsinallthreecases,soweseenosignthatitdependsontherepeatedtrainingtext.
+A.4 Leastdamageofapairandofagroup
+Apair(Eq.3). Lettheentryoftokensiandj holdthevalueuandreceivetheattentions = α +α . The
+i j
+readdiffersfromtheexactonebye = α v +α v −su. TheexpectedsquarednormE∥e∥2 issmallestfor
+i i j j
+u = πv +(1−π)v withπ = E[α s]/E[s2]. Thene = (α −πs)(v −v ),and
+i j i i i j
+E[︁ (α −πs)2]︁ = E[α2]−
+E[α
+i
+s]2
+i i E[s2]
+E[α2]E[α2]−E[α α ]2
+i j i j
+= ,
+E[s2]
+which gives Eq. (3). By the Cauchy–Schwarz inequality the numerator is zero only if α and α are
+i j
+proportional over the queries, which includes the case that one of them is always zero. Setting π = 1 or
+π = 0insteadgivesanerrorofE[α2]orE[α2]times∥v −v ∥2;thebestπ isatleastasgoodasboth,hence
+j i i j
+D ≤ min(E[α2],E[α2])∥v −v ∥2.
+ij i j i j
+∑︁
+Agroupofanysize. LettheentryofagroupS holdthevalueuandreceivetheattentions = α .
+t∈S t
+Wewriteκ = E[α s]forthereadsoftokent,weightedbyhowstronglythesamequeriesreadthewhole
+t t
+group,andκ = ∑︁ κ = E[s2].
+S t∈S t
+Proposition1. Withthebestvalueu,theexpectedsquarederroroftheentryis
+D(S) = ∑︂ (︂κ i κ j −E[α α ] )︂ ∥v −v ∥2. (17)
+i j i j
+κ
+S
+i,j∈S
+i<j
+Proof. Theerrorise = x−suwithx = ∑︁ α v . E∥e∥2issmallestforu = E[sx]/E[s2] = ∑︁ κ v /κ
+t t t t t t S
+andisthenE∥x∥2−κ ∥u∥2. Foranynumbersa withsumA,
+S t
+⃦∑︂ ⃦2 ∑︂
+⃦ a v ⃦ = A a ∥v ∥2
+⃦ t t⃦ t t
+t t
+∑︂
+− a a ∥v −v ∥2.
+i j i j
+i<j
+Witha = α thisgivesE∥x∥2 = ∑︁ κ ∥v ∥2− ∑︁ E[α α ]∥v −v ∥2. Witha = κ itgivesκ ∥u∥2 =
+t t t t t i<j i j i j t t S
+∑︁ κ ∥v ∥2− ∑︁ (κ κ /κ )∥v −v ∥2. ThedifferenceisEq.(17). FortwotokensitisEq.(3). □
+t t t i<j i j S i j
+From the damage to the conflict. The damage of a group is a sum over its pairs, like the conflict that
+Eq.(12)addsup. Ineachterm, the reads ofthe two tokensare multiplied, what thesame queriesread of
+bothissubtracted,andtherestisweightedbythedistanceofthevalues. Eq.(11)replacesthepartsthatneed
+thelaterqueries. Thepredictedreadsρ andρ standforκ andκ . Thedistanceofthekeysstandsforthe
+i j i j
+subtraction: closekeysarereadbythesamequeries,andthenlittleisleft. Thedenominatorκ isdropped. It
+S
+dependsonthewholegroup,andwithoutittheconflictofapairdoesnotchangewhenitsgroupgrows,so
+thatajoinonlyaddsuppairs. Thesestepsmotivatetheconflict;theydonotprovethatitisthebestchoice.
+20
+
+--- PAGE 21 ---
+What the derivation assumes. The entry draws exactly the attention of its tokens, which the bias β
+S
+achievesonlyapproximately,andthevalueuischosenwithknowledgeofthelaterqueries. Arealmerger
+doesnothavethisknowledge. AppendixA.5measuresthedifference.
+A.5 Leastpossibleandactualdamage
+DoestheleastdamagepredictwhichlayouthasthelowerKL?Wecheckedthison32developmenttexts
+permodelfor11layoutswithrunswhoseKLisknownfromthetestdata,beforewedevelopedthegroups.
+Foreveryrunwetooktheattentionthatlaterqueriespaytoitstokenswiththefullcacheandcomputedtwo
+errorsaftertheoutputprojection,relativetothehiddenstateofthereaderasinEq.(4): theleastpossibleone,
+withthebestvalueforthewholerun,andtheonethatthetrainedmergerofthelayoutmakes.
+TheleastpossibleerrorordersthelayoutsonlyweaklyliketheirKL:therankcorrelationis0.37onQwen
+and0.09onLlama. Theactualerrorordersthemwell,with0.79and0.96. Forourcuts(AppendixF)the
+leastpossibleerrorisaboutaquarteroftheactualone(26and22%inthemedian). Therestcomesfrom
+whatthemergercannotknow,namelywhichofitstokenswillberead,andfromattentionthatamergedkey
+doesnotreproduce;wedidnotseparatethetwo. Eqs.(3)and(17)thereforeexplainwhendamagecannotbe
+avoided,buttheyarenomeasureofhowgoodalayoutis. ThisfindingiswhythemergerofSection3.5is
+toldwhatthescorerpredicts. Thecheckwasexploratoryandhadnopassrule.
+B Experimental setup
+B.1 Controls
+DMC-style. Alinearboundarypredictoronkeysandvalues(AppendixF.2)giveseachtokenalogit. The
+logits are thresholded so that the number of runs meets the budget, and each run is merged with its own
+retrainedmerger. ThistransfersDMC’sdecisionruletoafrozenmodelanddoesnotreproduceitstraining.
+NCA-style. Each head has fixed runs of 32 tokens. The tokens with the highest scores are kept exactly
+underthesamesharedbudget,andtherestofeachrunismerged. ThescorescomefromKVzapor,inthe
+variantwithourscorer(Table1),fromours. Therunstakeaquarterofthebudget,so75%oftheentriesare
+exact. NCAitselftrainsthewholemodelwithfixedbudgetsperhead.
+KVzap. Weusethereleasedscoreranditsthresholdrule,calibratedondevelopmentpromptstokeep1/R
+ofthetokens. Droppedtokensleavenotraceinthecache.
+KVzip. KVzipreadsthewholecontextwiththefullcache,scoreseverytokenbyreconstructingthecontext,
+andkeepsthe1/8highest-scoringpairsoftokenandKVhead. Weportedapublicimplementation(kvpress).
+Itcompressesattheendofthecontext;theinstruction,thequestionandthelast128tokensofthecontext
+stayexact.
+H2O- and SnapKV-style. Within each block we keep the tokens that receive most attention from the
+queriesintheexactwindow(allofthemforH2O;thelast32,max-pooledover7positions,forSnapKV)and
+droptheothers,withthebudgetsharedoverheadslikeours. Bothoriginalmethodsscoretokenswiththe
+queriesofthequestion,whichastreamdoesnotcontainyet.
+21
+
+--- PAGE 22 ---
+Layouts with our scorer and our merger (Table 2). Runs of 32 are the runs of the NCA-style layout.
+DMC-stylecutsspendhalfofthebudgetonrunswithlearnedboundariesandtheotherhalfonexacttokens;
+manyoftheirrunsconsistofonetoken,so73–74%oftheirentriesareexact. Sameconflict,onlyneighbours
+hasthesameexacttokensasourgroups. Theremainingtokensofahead,intheirorder,arecutintoruns
+bytheconflictofEq.(11)withthegreedyruleofAppendixF.Groupsbykeydistancehavethesameexact
+tokens,thesamenumberofentries,thesamebottom-upruleandthesamesharedbudgetasours. Onlythe
+costofajoindiffers: itisthesumofthekeydistancesδK alone,withoutpredictedreadsandvalues,asin
+ij
+methodsthatclustertokenswithsimilarkeys. Wecallthislayoutbywhatitdoes,sincethosemethodsdiffer
+inotherrespects. Allfourranktokensbyourscorer,andeachhasitsownread-weightedmerger.
+Theshareofexacttokens. DMC-stylecutswithourscorerkeep73–74%oftheirentriesexact,ourgroups
+60%. The larger share is no handicap for them. With the same boundary scores, but only as many exact
+tokensasourowncuts(61and59%),theirKLis3.1%[0.7,5.5](Qwen)and9.2%[6.8,11.7](Llama)higher;
+bothsideshavethemergerofourcutshere,andtherewasnorule. Ourowncutsdonotlosewithmoreexact
+tokenseither(seeAppendixI).Onlyourgroupsdo: withashareof70or80%,theirKLis11–28%higheron
+developmentdata(Table13).
+Cutsatthesameexacttokens(AppendixF). Foreachblockandheadwetakethelayoutofourcuts,keep
+itsexacttokens,anddividetheothertokensintothesamenumberofrunsinanotherway. Equal-lengthruns
+haveequallength. GraceKV-stylecutsfollowtheobjectiveofGraceKV:aboundaryscorefromthecurvature
+ofthehiddenstatesatrelativedepths0.33,0.5and0.67overwindowsof4,8and16tokens(meanminus
+0.25standarddeviations)plus0.15timesthesurprisal,bothstandardisedbymedianandmedianabsolute
+deviationoverthetextseensofar;apenaltyfordispersionwithinarun(0.25)andforitslength(0.10);solved
+exactlybydynamicprogramming. UnlikeGraceKVwecomputeitperblockfromthepastonly, andour
+layoutgivesthenumberofruns. DMC-stylecutsareplacedatthehighestboundaryscores,withatleasttwo
+tokensperrun.
+B.2 Dataandmetrics
+Maintest. The820examplespermodelare400validationquestionsofHotpotQAthatdonotoccurin
+LongBench[Baietal.,2024],eachwithits10paragraphsandunrelatedHotpotQAparagraphsuptoabout
+4,900words;150exampleseachofDuReaderandVCSUMfromLongBench;and120exampleswithshort
+facts. ThecomparisonsofTable2,othercompressionrates,thesecondtrainingseedandmosttestsofthecuts
+useafixedsubsetof420oftheseexamples(150HotpotQA,75DuReader,75VCSUMandall120short-fact
+examples),chosenbyindexbeforeanyofitsresultsexisted. Thetaskscoregivesthethreelong-texttasks
+equalweight. ValuesonthesubsetdifferslightlyfromTable1.
+Retrievaltest. Wegenerated60exampleseachofmulti-keyneedles,multi-valueneedles,variabletracking
+andmostcommonwords,with5–8Ktokens. TheyfollowRULER[Hsiehetal.,2024]butarenotitsofficial
+data. Thepromptsendwithananswerprefix,asinRULER.Weaddeditafteratrialrunandbeforeanyresult
+existed,becausethefullmodelotherwiseexplaineditsansweruntilthetokenlimit.
+Newquestions. ThequestionsofSection4.4weredrawnafterthegroupswerefinal,andnoneofthem
+hadbeenusedbefore. Theyare300validationquestionsofHotpotQAwhosesupportingparagraphshad
+notoccurredbefore, filleduptoabout4,900wordswithparagraphsthathadnotbeenusedeither; the50
+exampleseachofDuReaderandVCSUMinLongBenchthatthemaintesthadleftover;120exampleswith
+22
+
+--- PAGE 23 ---
+newshortfacts;and60newexamplesofeachtaskoftheretrievaltest. Thequestions,themethods,thescript
+andtheruleswerefixedbeforeanymethodranonthem.
+Longertexts. At16Kand32KtokensweuseNarrativeQA[Kocˇiskýetal.,2018],QMSum[Zhongetal.,
+2021], GovReport[Huangetal.,2021], MuSiQue[Trivedietal.,2022]andHotpotQAfromLongBench,
+shortenedinthemiddletothetargetlength(216–218examplespermodelat16Kand83at32K).For64K
+and128KseeAppendixE.2.
+Metrics. KLismeasuredatonepositionperblock. ThetaskscoreisF1forHotpotQAandROUGE-L[Lin,
+2004] over characters for the Chinese tasks (the official metric splits words with jieba). An answer to a
+short-factquestioncountsonlyifitmatchestherightoneexactly. Intervalsare95%clusterbootstrapintervals
+overdocumentswith10,000resamples.
+Licences. Qwen3,theKVzapscorer,kvpressandPG-19arereleasedunderApache2.0,Llama-3.1under
+theLlama3.1CommunityLicense,HotpotQAunderCCBY-SA4.0,andLongBench,fromwhichwetake
+DuReader,VCSUMandtheotherlongtexts,undertheMITlicence. ThePythonfilesinthetrainingtext
+comefromopen-sourcepackageswiththeirownlicences. Weuseallofthemforresearchonly.
+B.3 Traininganddecoding
+Optimisation. All parts are trained with AdamW without weight decay, with a cosine schedule after a
+linearwarm-upandwithgradientsclippedatnorm1. Theboundarypredictorandthemergerfromwhichall
+layoutsstarttake500stepswithalearningrateof5·10−4 and50warm-upsteps;thefinalmergerofeach
+layouttakes400stepswiththesamerateand30warm-upsteps. Thefactorsg andh startat1andhavea
+r r
+learningrateof5·10−3. Astepusestwosequencesof2048tokens. Thescorertakes1500stepswithone
+sequenceofabout4Ktokenseach. Itslearningrateis10−4 forthepartthatstartsfromKVzapand10−3 for
+thenewpart,with50warm-upsteps.
+Trainingtext. TheboundarypredictorandthestartingmergeraretrainedonnovelsfromPG-19[Raeetal.,
+2020]. Forthescorerandthefinalmergers,about60%ofthesequencescomefromthesenovelsand40%
+fromthesourcefilesofinstalledPythonpackages.
+Decoding. Allanswersaregeneratedgreedilywiththechattemplateofthemodel; Qwen3runsinnon-
+thinkingmode. Ananswerhasatmost32tokensforHotpotQA,128forDuReader,512forVCSUM,8fora
+shortfact,and32to96intheretrievaltest.
+B.4 Cachesize
+Everyrunloggedthenumberofentries. AllmerginglayoutswriteexactlynH/Rentriesineveryblock,and
+theH2O-andSnapKV-stylemethodskeepexactlyasmanytokens. KVzap’sthresholdkeeps13.3–13.5%of
+thetokensinthemaintest,slightlymorethanthe12.5%oftheothers. Allentrieshavethesizeofonetoken,
+plusonescalarbiasformergedentries.
+C More on the comparison with other methods
+Table5givestheintervalsbehindSections4.2and4.3. Theruleforthethreecontrolsaskedforasignificantly
+lowerKLandforintervalsthatexcludealossofmorethan2pointsintaskscoreandmorethan1pointin
+23
+
+--- PAGE 24 ---
+Maintest Retrievaltest
+Oursagainst KL(%) Score Agree Short KL(%) Recall
+Qwen3-8B
+DMC-style −53.8[−55.9,−51.6] +1.6[+0.4,+2.8] +7.7* +19.8* −66.9[−68.5,−65.2] +10.4[+7.8,+13.1]
+NCA-style −51.2[−53.4,−48.8] +1.1[−0.2,+2.4] +10.0* +9.6* −55.3[−57.0,−53.4] +13.5[+11.3,+15.9]
+KVzap −77.7[−78.8,−76.6] +0.6[−0.7,+2.0] +11.3* +14.7* −82.1[−82.8,−81.2] +16.3[+13.9,+18.8]
+NCA-style,ourscorer −32.1[−34.9,−29.5] +0.4[−0.5,+1.3] +4.2* +0.7* −39.7[−41.5,−37.6] +3.7[+1.7,+5.6]
+pair-conflictcuts(App.F) −24.5[−26.8,−22.2] −0.1[−1.0,+0.7] +1.7* +0.6* −40.2[−42.3,−38.1] +1.5[−0.4,+3.4]
+runsof32 −25.9[−31.0,−21.5] −0.2[−1.7,+1.4] +4.9* +0.0 – –
+DMC-stylecuts −16.6[−20.1,−12.9] −0.9[−2.3,+0.5] +2.4* +0.5* −31.9[−34.1,−29.5] +1.8[−0.1,+3.7]
+sameconflict,onlyneighbours −17.5[−19.2,−15.6] −0.3[−1.0,+0.4] +1.3* −0.1 −25.9[−27.9,−23.9] +1.1[−0.5,+2.7]
+groupsbykeydistance −15.1[−17.8,−12.4] −0.1[−1.5,+1.3] +3.1* +0.3 −15.7[−17.9,−13.3] +1.5[−0.2,+3.2]
+Llama-3.1-8B
+DMC-style −58.7[−60.3,−57.1] +0.9[−0.4,+2.2] +9.2* +6.2* −78.9[−79.9,−77.6] +6.8[+4.6,+9.0]
+NCA-style −62.4[−63.6,−61.1] +0.0[−1.5,+1.6] +12.9* +5.3* −77.8[−78.9,−76.5] +7.6[+5.4,+9.9]
+KVzap −77.9[−78.6,−77.1] +2.7[+1.1,+4.3] +14.7* +21.7* −86.7[−87.4,−85.9] +13.9[+11.0,+17.1]
+NCA-style,ourscorer −32.8[−34.5,−30.9] −0.2[−1.1,+0.8] +2.8* +0.1 −43.7[−46.4,−40.6] +2.8[+1.5,+4.2]
+pair-conflictcuts(App.F) −36.1[−37.8,−34.2] −0.1[−1.1,+0.9] +3.2* +0.0 −46.6[−49.1,−43.5] +4.1[+2.6,+5.6]
+runsof32 −15.5[−19.1,−11.4] −0.5[−1.7,+0.7] +1.9 +0.0 – –
+DMC-stylecuts −10.3[−13.8,−6.3] −0.7[−1.9,+0.5] +0.3 −0.1 −34.1[−36.8,−30.9] +1.6[+0.3,+2.9]
+sameconflict,onlyneighbours −13.8[−15.5,−12.1] +0.2[−0.7,+1.0] +0.8 +0.0 −33.3[−36.4,−29.7] +1.6[+0.2,+3.1]
+groupsbykeydistance −17.2[−19.8,−14.7] +0.6[−0.6,+1.9] +3.0* +0.1 −21.6[−24.4,−17.9] +1.0[−0.0,+2.1]
+Table5: Ourmethodagainsteveryotherlayout: changeofKLwith95%intervals,anddifferencesinpoints
+(* interval excludes zero). The four layouts below the line in each block have our scorer and our merger,
+too;theywerecomparedon420examplesofthemaintest(thethirdonall820),theothersonall820. The
+retrievaltesthas240examples.
+short-factrecall. TherulesforthelayoutswithourscorerandourmergeraskedforasignificantlylowerKL.
+Allweremetonbothmodels. Forourearlierversion(AppendixF)theruleagainstthecontrolswasstricter:
+KLhadtobeatleast10%lowerandtherecallofshortfactssignificantlyhigher. Ourmethodmeetsthisrule,
+too.
+C.1 Whichanswerschange?
+AgreeinTable1averagesawordoverlapoverthreetasks,twoofwhichhavelongfreeanswersinChinese.
+Avaluenear60%thereforedoesnotmeanthat40%oftheanswersarewrong. Table6looksattheshort
+answersofHotpotQA.Thenetlossofourmethod(lostminusgained)is3.0points[0.2,6.0]onQwenand
+0.0[−2.5,+2.5]onLlama. Forthethreecontrolsitis5.5to7.2pointsonQwen,significantforeach,and
+1.8to9.2pointsonLlama,significantforKVzap.
+Wereadthe37answersthatourmethodlostonthetwomodels. In28itnamesanotherentityorvalue
+(“Netflix” for “Univision”). In 2 it flips a comparison. In 4 the answer is incomplete or matches only in
+part. Intheremaining3itistherightanswerinotherwords(“singing”for“singer”),whichtheF1threshold
+rejects. Thisanalysiswasnotplannedinadvance.
+C.2 Retrievaltest
+Table7splitstherecallofTable1intothefourtasks. Ourrecallisthehighestofallcompressedcachesin
+everytask.
+C.3 KVzip
+Wefixedthiscomparisonwithoutapassruleandreportitwhateveritssign(Table8). KVzipknowsthewhole
+contextwhenitdecides,butat8×itdropstheothertokens,whereasoursaremerged. Wetestedneitherother
+24
+
+--- PAGE 25 ---
+Same Reworded Bothwrong Lost Gained
+Ours 81.8 2.5 6.8 6.0 3.0
+DMC-style 67.0 5.0 11.8 11.8 4.5
+Qwen NCA-style 64.8 5.8 11.5 12.5 5.5
+KVzap 64.8 6.0 11.2 11.8 6.2
+KVzip(offline) 75.5 2.8 8.2 7.8 5.8
+Ours 82.2 2.8 8.5 3.2 3.2
+DMC-style 72.5 4.0 11.8 6.8 5.0
+Llama NCA-style 72.8 3.5 9.8 8.5 5.5
+KVzap 61.2 6.5 12.5 14.5 5.2
+KVzip(offline) 70.2 5.0 9.0 8.0 7.8
+Table6: Answerstothe400HotpotQAquestionspermodel,comparedwiththoseofthefullcache(%). An
+answer counts as right if its F1 is at least 0.5. Same: equal after lower-casing and removing articles and
+punctuation. Reworded: bothright. Lost: rightwiththefullcache,wrongaftercompression. Gained: the
+reverse.
+compressionratesnorlongertexts.
+C.4 CentroidKV
+CentroidKV[Huetal.,2025]isthepublishedmethodclosesttoourgroupsthatneedsnotraining. Afterthe
+wholeprompthasbeenread,itmergestokensofoneheadwhosekeysaresimilar. Ineachroundeverychunk
+of256tokensissplitalternatelyintotwosets,eachtokenofthefirstsetislinkedtothemostsimilaroneof
+thesecond,andthemostsimilarpairsaremerged. Wefoundnopubliccodeandporteditfromthepaper.
+Wherethepaperleavesachoiceopen,weusethekeysastheyarestored(aftertherotaryembedding),putan
+averagedentryintheplaceofitstokenfromthesecondset,keepthemergeratioofthelastprintedround
+foralllaterroundsandletthelastroundendexactlyatthebudget. LikeKVzip,itcompressesthecontext
+once,beforethequestionarrives,soithasnoKL.Weranitwiththenumberofentriesoftheothermethods
+(1/8)andwithtwiceasmany(1/4),thestrongestcompressiontestedinitspaper. Wehadsetnopassrule.
+Withequalnumbersofentries,ourrecallis49–94pointshigheronshortfactsand46–74pointshigheronthe
+retrievaltest;withtwiceasmanyentriesforCentroidKVitisstill4.5–59.2and13–36pointshigher(Table9).
+Asacheckoftheport: onHotpotQAwithLlama-3.1-8Bat1/4,thepaperreportsadropfrom59.8to52.1%
+(itsTable10);onourHotpotQAquestionstheportdropsfrom65.0to55.3%.
+C.5 Keepingonlythemostattendedtokens
+AgainsttheH2O-andSnapKV-stylemethodsourKLis82–86%lowerandthetaskscoreabout15points
+higher;short-factrecallis99%against4–9%(420examplespermodel). Thesettingfavoursus,becauseboth
+methodsweredesignedtoscoretokensoncethequestionisknown. Thecomparisonchangesthescoresas
+wellaswhathappenstotheothertokens,soitdoesnotshowhowmuchofthegapisduetomerging.
+C.6 Mergingordroppingtherest
+Doesitpaytomergethetokensthatarenotkept? Wespendthewholebudgetonthetokenswiththehighest
+scoresofourscoreranddroptheothers. Onthe420examples,ourgroupslowerKLby67.8%[65.5,69.8]
+(Qwen)and71.9%[70.5,73.3](Llama)againstthisvariant,andraiseshort-factrecallby3.1[2.0,4.4]and
+2.0points[1.2,2.9]. ThetaskscoreislevelonQwen(+0.5[−1.4,+2.4])and2.7pointshigheronLlama
+[0.7,4.7]. On the retrieval test, KL is 77 and 79% lower and recall 4.4 [2.1,6.8] and 2.2 points [0.6,4.0]
+25
+
+--- PAGE 26 ---
+Method KL Words M-key M-value Track Mean
+Qwen3-8B
+Fullcache 0.0 89.7 100.0 95.4 63.7 87.2
+KVzip(offline) – 65.0 100.0 82.5 49.0 74.1
+KVzap 77.6 71.7 96.7 72.9 40.0 70.3
+DMC-style 42.0 81.0 96.7 80.8 46.3 76.2
+NCA-style 31.1 77.2 96.7 75.0 43.7 73.1
+NCA-style,ourscorer 23.0 86.5 100.0 92.1 53.3 83.0
+Ours 13.9 87.3 100.0 94.6 64.7 86.6
+Llama-3.1-8B
+Fullcache 0.0 98.2 100.0 98.8 51.0 87.0
+KVzip(offline) – 81.8 98.3 90.0 44.3 78.6
+KVzap 82.5 81.7 86.7 78.8 38.3 71.4
+DMC-style 51.9 90.5 96.7 87.9 39.0 78.5
+NCA-style 49.4 84.8 98.3 88.8 39.0 77.7
+NCA-style,ourscorer 19.5 88.5 100.0 95.0 46.3 82.5
+Ours 11.0 96.3 100.0 95.8 49.0 85.3
+Table7: RetrievaltestinthestyleofRULER(240examplespermodel): KL×103 andrecall(%)forcounting
+themostcommonwords,multi-keyneedles,multi-valueneedlesandvariabletracking.
+Ours KVzip Difference
+Short 99.3 90.6 +8.7[+7.2,+10.2]
+RULER 86.6 74.1 +12.5[+10.4,+14.6]
+Qwen
+Agree 59.4 54.5 +4.9[+3.2,+6.6]
+Score 32.5 34.2 −1.7[−3.0,−0.4]
+Short 99.4 91.6 +7.8[+6.5,+9.1]
+RULER 85.3 78.6 +6.7[+4.7,+8.8]
+Llama
+Agree 62.2 53.5 +8.7[+7.0,+10.5]
+Score 36.5 36.8 −0.3[−1.7,+1.1]
+Table8: OurstreamingmethodandKVzipatthesamenumberofentries,with95%intervals.
+higher. We had set no rule for this comparison; the one that we had set for our cuts was not met (see
+AppendixI.6).
+D More on the groups
+Whatthegroupslooklike. Westoredthelayoutsof16testdocumentspermodel. Agroupholds18.6
+tokensonaverageonbothmodels,spreadover38(Qwen)and37(Llama)positionsoftheblock. In79and
+78%ofthegroups,mergedtokensofothergroupsliebetweenthemembers,sonocutscouldhaveformed
+them. Theexacttokensare7.5%ofthetext. Theheadsreceiveverydifferentnumbersofentries(Figure2b).
+Thesenumbersdescribethelayout;theyarenotatestedclaim.
+Howtherulewaschosen. Wecomparedgroupsandcutsbythesameconflict,bothwith60%exacttokens
+and the read-weighted merger, with the earlier version of our method (Appendix F) on 200 development
+examplespermodel. AvarianthadtolowerKLbyatleast8%onbothmodelswithoutaclearlossintask
+scoreorrecall. Bothpassed. KLfellby33.7and36.7%withgroupsandby18.2and24.7%withcuts(Qwen
+26
+
+--- PAGE 27 ---
+Maintest Retrievaltest
+Oursagainst Score Agree Short Recall
+Qwen3-8B
+KVzip −1.7[−3.0,−0.4] +4.9* +8.7* +12.5[+10.4,+14.6]
+CentroidKV-style,1/8kept +12.1[+10.3,+13.8] +27.6* +93.8* +73.9[+71.3,+76.5]
+CentroidKV-style,1/4kept +5.6[+4.2,+7.0] +13.9* +59.2* +35.7[+31.8,+39.6]
+Llama-3.1-8B
+KVzip −0.3[−1.7,+1.1] +8.7* +7.8* +6.7[+4.7,+8.8]
+CentroidKV-style,1/8kept +12.0[+10.3,+13.8] +25.6* +49.0* +46.3[+42.2,+50.2]
+CentroidKV-style,1/4kept +4.9[+3.3,+6.4] +13.0* +4.5* +12.6[+9.6,+15.9]
+Table9: Ourmethodagainsttwoofflinemethodsthatreadthewholecontextbeforetheycompress;differences
+inpoints,notationasinTable5. CentroidKVisourport.
+Newquestions,longtextsandshortfacts Newquestions,retrieval
+Oursagainst KL(%) Score Agree Short KL(%) Recall
+Qwen3-8B
+DMC-style −51.3[−54.5,−47.6] +1.6[+0.2,+3.0] +7.0* +19.1* −67.1[−68.9,−65.3] +9.4[+6.8,+12.1]
+NCA-style −52.0[−54.2,−49.5] +0.5[−1.0,+2.0] +7.2* +8.7* −55.5[−57.8,−53.1] +11.1[+9.0,+13.2]
+KVzap −78.6[−79.8,−77.4] +0.2[−1.6,+2.0] +10.9* +12.2* −81.8[−82.6,−80.8] +13.9[+11.3,+16.5]
+pair-conflictcuts(App.F) −25.1[−28.9,−20.7] +0.3[−0.8,+1.4] +1.8* +0.5 −38.0[−40.3,−35.3] −1.3[−3.1,+0.5]
+runsof32 −27.2[−30.1,−24.5] +1.4[+0.2,+2.6] +4.2* +0.2 −31.6[−33.7,−29.4] +0.4[−1.2,+2.0]
+DMC-stylecuts −19.4[−23.3,−15.0] +0.8[−0.2,+1.8] +2.6* +0.4 −33.6[−35.5,−31.6] −0.8[−2.2,+0.8]
+groupsbykeydistance −15.7[−20.1,−11.6] +0.6[−0.3,+1.4] +1.9* −0.2 −12.8[−15.8,−9.7] −0.1[−1.7,+1.5]
+Llama-3.1-8B
+DMC-style −60.2[−62.8,−57.5] +2.5[+0.2,+4.8] +11.2* +5.5* −79.1[−80.0,−78.3] +6.9[+5.0,+8.8]
+NCA-style −65.0[−67.1,−62.9] −0.4[−2.6,+2.0] +14.9* +6.7* −78.0[−78.9,−77.0] +6.8[+4.6,+9.2]
+KVzap −77.9[−78.9,−76.7] +1.8[−0.6,+4.3] +16.2* +23.0* −87.3[−87.8,−86.8] +12.5[+9.9,+15.3]
+pair-conflictcuts(App.F) −34.6[−37.3,−31.7] +0.6[−1.1,+2.3] +5.8* −0.2 −46.2[−47.7,−44.7] +3.9[+2.5,+5.5]
+runsof32 −21.1[−24.2,−17.9] +0.8[−0.9,+2.5] +6.3* +0.2 −34.8[−36.4,−33.0] +1.4[+0.0,+2.8]
+DMC-stylecuts −14.8[−19.5,−9.8] +0.5[−1.0,+2.2] +4.2* −0.3 −34.3[−35.8,−32.9] +1.4[+0.0,+3.0]
+groupsbykeydistance −18.7[−22.6,−15.0] +0.5[−1.3,+2.4] +7.6* +0.3 −21.2[−23.0,−19.3] +0.8[−0.6,+2.1]
+Table 10: The same comparisons on questions that no earlier round had used (520 and 240 examples per
+model). LayoutasinTable5.
+andLlama),andwecontinuedwiththegroups,whoseKLwaslowerbymorethanthe5%thatwehadsetfor
+thischoice. Theirtaskscorewassignificantlylowerthanthatofthecutsthere,by1.3and2.6points. Onthe
+testdatawedonotseethisdifference(Table5). Onall820examplesofthemaintest,theKLofthegroups
+is17.5%[15.6,19.2](Qwen)and13.8%[12.1,15.5](Llama)lowerthanthatofthecuts;theruleaskedfor
+lowerKLonbothmodelsandwasmet.
+D.1 Newquestions
+Table10givesallintervals. Theruleswerethoseofthefirsttest. Forthethreelayoutsthatshareourscorer
+andourmergertheyaskedforlowerKL,onthe520questionsandonthe240retrievalquestions,andwere
+met. Forourpair-conflictcutstherulealsohadtoexcludealossofmorethan2pointsintaskscore,short
+factsandrecall. ThisfailsfortherecallonQwen,whichis84.4%against85.7%(fullcache: 87.6%). The
+groupsarebehindinvariabletracking(56.3against62.3%)andincountingwords(86.2against87.8%),and
+aheadinfindingseveralvalues(95.0against92.5%). OnLlamarecallis85.2%against81.3%(fullcache:
+85.5%). Onbothsetsofretrievalquestionstogether,thedifferenceis+0.1[−1.2,+1.5]pointsonQwenand
+27
+
+--- PAGE 28 ---
+65
+60
+55
+50
+45
+20 50 100
+KL×103(logscale)
+)%(tnemeerga
+85
+80
+75
+Qwen
+Llama 70
+10 20 50 100
+KL×103(logscale)
+)%(llacerlaveirter
+Figure3: KLandthetaskmetricsat8×: ninelayouts(left: 420examplesofthemaintest;right: retrieval
+test,eightlayouts). Largemarks: ourmethod. LayoutswithlowerKLagreemorewiththefullcacheand
+recallmore. Nearthefullcache(dottedlines),afurtherdropinKLcanaddonlylittlerecall.
++4.0[+3.0,+5.1]onLlama. ForthethreecontrolstheruleaskedforlowerKLandhadtoexcludealoss
+ofmorethan2pointsinthetaskscoreandofmorethan1pointinshortfacts. OnQwenallofthisholds.
+OnLlamaoneconditionfails: againsttheNCA-stylelayout,theintervalofthetaskscorereachesdownto
+−2.6. The820examplesofthemaintesthadexcludedsuchaloss(+0.0[−1.5,+1.6]),andsodobothsets
+together(−0.2[−1.5,+1.1]). Short-factrecallis8.7–19.1pointshigherthanwiththecontrolsonQwenand
+5.5–23.0pointsonLlama,andrecallonthenewretrievalquestions9.4–13.9and6.8–12.5points.
+D.2 KLandthetaskmetrics
+Figure3setsKLagainsttheagreementwiththefullcacheandagainsttherecalloftheretrievaltest. The
+points are the layouts of Tables 1 and 2. Within a model, both measures follow KL closely: the rank
+correlationofKLwithagreementis−0.92(Qwen)and−1.00(Llama)overninelayouts,thatwithrecall
+−0.95and−0.97overeight. Forrecall,however,therelationflattensnearthefullcache. Thelayoutswith
+ourscorerdifferbyuptoafactorof1.8inKLontheretrievaltestbutbylessthan4pointsinrecall,andthe
+recallofourmethodisonly0.6(Qwen)and1.7points(Llama)belowthatofthefullcache. Welookedat
+thisrelationafterthetests;itisadescription,notatestedclaim.
+D.3 17furthertasks
+The long texts of our tests come from three tasks of LongBench [Bai et al., 2024]. To see whether the
+resultsdependonthesetasks, werantheothertasksattheveryend, 20exampleseach, cutto8Ktokens.
+NarrativeQAismissing,becauseallitsstorieswereinourdevelopmentdata. Theruleaskedforlowermean
+KL than with each of the six other layouts on both models and was met. KL is 20–30% lower than with
+thethreelayoutsthathaveourscorerandourmerger,andloweron16–17ofthe17tasks;againstthethree
+controlsitis56–80%lower,on16–17ofthetasks(Table11).
+TheexceptionisPassageCount. OnLlama,DMC-stylecutswithourscorerandourmergerhavethelower
+KLthere(19.9againstour25.5,in10−3);onQwen,theNCA-stylelayoutislevelwithours. Thetextsof
+thistaskrepeatwholeparagraphs,andthequestionishowmanydifferentonesthereare. Aftertheverdict
+weranits20textsoncemore,withoutarule,andkepttheKLateveryposition. OnLlama,thelossarises
+in the repeated paragraphs, which hold 42% of the positions: they add 17.1 to our mean KL and 10.5 to
+thatofthecuts(difference6.6[0.8,13.1]). AtallotherpositionsourKLisnothigher(−0.9[−2.6,+0.8]).
+Thenumbersoftheparagraphstakeuponly1%ofthepositionsandplaynorole. OnQwen, thetwoare
+levelintherepeatedparagraphs(−0.3[−5.4,+4.6]). Alikelyreason: themodelcopiesarepeatedparagraph
+28
+
+--- PAGE 29 ---
+Qwen3-8B Llama-3.1-8B
+Task Ours DMCcuts† Keydist.† Runs† DMC NCA KVzap Ours DMCcuts† Keydist.† Runs† DMC NCA KVzap
+2WikiMQA 24.3 30.0 27.4 31.5 64.3 56.7 125.9 13.1 15.8 16.7 16.6 40.9 37.8 73.9
+MuSiQue 19.9 27.8 24.2 28.5 61.4 51.9 120.5 12.0 15.0 15.4 16.1 36.1 39.5 76.7
+MultiFieldQA(en) 43.8 53.8 54.2 59.2 96.6 84.0 147.0 25.1 26.4 34.6 34.3 66.1 54.9 94.3
+MultiFieldQA(zh) 31.1 36.1 35.6 35.6 83.2 73.3 135.5 21.3 23.1 23.7 21.8 64.8 57.9 79.1
+Qasper 28.3 42.5 37.5 40.1 88.5 90.1 178.4 24.3 29.2 29.4 30.4 72.1 61.4 117.4
+TriviaQA 21.2 30.1 24.5 28.1 52.9 49.1 111.0 11.2 16.5 14.9 15.6 37.7 40.1 76.0
+GovReport 27.8 40.5 36.6 38.4 74.2 66.9 135.0 14.9 21.2 20.5 21.3 51.9 45.3 86.7
+QMSum 30.4 44.6 38.5 47.2 85.0 78.5 183.5 20.9 25.8 27.4 28.6 55.9 52.9 104.3
+MultiNews 31.5 41.0 42.8 41.2 78.4 74.9 111.1 15.3 22.2 20.2 22.2 46.4 46.2 86.9
+SAMSum 28.4 36.1 33.1 42.0 57.7 71.9 112.4 11.5 17.7 16.7 19.3 42.9 35.9 74.5
+TREC 16.8 25.2 19.0 26.5 49.1 49.3 63.5 12.5 22.5 16.6 24.5 32.8 35.6 59.0
+LSHT(zh) 28.3 36.0 33.2 37.3 52.5 57.9 125.4 14.4 16.9 18.2 19.4 39.3 35.8 63.8
+PassageCount 25.2 29.2 36.6 27.1 78.6 24.9 65.2 25.5 19.9 66.0 38.7 47.6 27.3 52.4
+PassageRetrieval(en) 19.4 23.5 22.5 27.4 38.9 37.8 107.3 10.5 13.6 14.2 14.0 26.2 31.9 77.9
+PassageRetrieval(zh) 24.1 30.0 38.5 37.1 48.2 48.0 120.6 12.9 16.6 15.8 17.2 30.9 36.6 69.6
+LCC(code) 13.8 20.7 17.4 17.1 52.1 37.6 73.8 11.4 16.7 15.9 17.6 45.0 30.6 55.2
+RepoBench-P(code) 44.3 48.4 54.1 52.4 92.9 81.5 116.4 11.7 15.8 15.9 16.5 46.7 31.8 61.2
+meanKL 27.0 35.0 33.9 36.3 67.9 60.9 119.6 15.8 19.7 22.5 22.0 46.1 41.3 77.0
+meanagreement 74.0 71.6 71.8 71.3 65.7 61.4 57.7 71.4 71.6 67.1 68.9 60.5 59.9 55.0
+meantaskscore 49.1 48.6 49.1 49.6 46.0 41.0 43.5 48.6 48.5 46.5 48.9 50.0 44.1 43.2
+Table11: KL×103 on17furthertasksofLongBench,20exampleseach,at8×;below,themeansoverthe
+tasks,alsooftheagreementwiththefullcacheandofthetaskscore(%),whichis49.9(Qwen)and49.5
+(Llama)withthefullcache. †Withourscorerandourmerger.
+fromitsfirstoccurrence,soeverytokenofthatparagraphisreadonce,eachbyanotherquery,andthescorer
+cannotforeseethis.
+Taskscores. With340examplespermodel,differencesinthetaskscorecannotbesettled: onLlamathe
+DMC-stylecontrolscores50.0,morethanthefullcacheitself(49.5;Qwen49.9),althoughitsKLisalmost
+threetimesours. Overalllongtextsofabout8Ktokenswiththeselayouts,2,080answersofbothmodels
+together, our task score differs by −0.1 [−0.8,+0.7] points from DMC-style cuts, by +0.7 [−0.0,+1.5]
+fromgroupsbykeydistanceandby+0.5[−0.4,+1.2]fromrunsof32.
+D.4 Withoutthepredictedreads
+Intheconflict. Weleftthefactorρ ρ outofEq.(11),aswedoinverylongtexts(§4.5). Theexacttokens
+i j
+andthemergerstaythesame,andnothingistrainedagain. Weranthegroupswiththefactoroncemorein
+thesameprogram,sotheirKLdiffersslightlyfromTable2. Onthe420examplesitis28.6(Qwen)and18.7
+(Llama),against35.3and21.8withoutthefactor. Thatis18.9%[16.3,21.6]and14.4%[11.6,17.1]lower;
+theruleaskedforlowerKLonbothmodelsandwasmet. OntheretrievaltestthefactorlowersKLby22.1%
+[19.6,24.5]and18.2%[15.5,20.5]. Withoutit,ourgroupsarenobetteronthemaintestthangroupsformed
+bythedistanceofthekeysalone: KLis5.0%higher[2.0,8.4]onQwenand2.7%lower[0.0,5.5]onLlama.
+At this length, it is thus the predicted reads that set our groups apart. Even without them, KL is 39–72%
+(Qwen)and53–74%(Llama)lowerthanwiththethreecontrols,andshort-factrecall4.9–21.4pointshigher.
+Inthemerger. Theread-weightedmergerdiffersfromthatofourearlierversion(Eq.21)intwoways:
+itseesthescores,anditaveragesthekeysaftertherotaryembedding. Wetrainedthemergerforthesame
+groupswitheachchangeonitsown,alwayswiththesamerecipe(Table12);withoutthescores,g = 0and
+r
+β = log|S|+β inEq.(14). TheruleaskedforlowerKLwiththescoresthanwithoutthem,everything
+S r
+elsebeingequal,onbothmodels,andwasmet: KLis7.6%[5.2,9.9](Qwen)and24.2%[21.7,26.6](Llama)
+29
+
+--- PAGE 30 ---
+Qwen3-8B Llama-3.1-8B
+Keysaveraged Scores KL Score KL Recall KL Score KL Recall
+main retr main retr
+beforeRoPE no 30.1 34.6 – – 24.2 39.2 – –
+afterRoPE no 30.9 34.8 16.0 86.1 24.6 39.1 13.3 85.3
+beforeRoPE yes 27.7 34.4 13.8 85.8 18.5 39.3 11.0 85.5
+afterRoPE yes(ours) 28.6 34.6 13.9 86.2 18.7 39.0 10.8 85.2
+Table12: Themergerwithandwithouteachofthetwochanges, forthesamegroupsandthesameexact
+tokens: keysaveragedbeforeoraftertherotaryembedding(RoPE),mergeweightsandbiaswithorwithout
+thescores. KL andscore: 420examplesofthemaintest. KL andrecall: retrievaltest. Thefirstrow
+main retr
+comesfromanearlierrunwithourolderprogramandtheothersfromthefasterone(AppendixH),soour
+ownnumbersdifferslightlyfromTable2.
+lower on the 420 examples, and 13.3% [11.6,15.0] and 18.7% [15.8,21.3] on the retrieval test. The task
+metrics hardly change: the score differs by −0.2 [−1.4,+0.9] and 0.0 points [−1.4,+1.3], and only the
+agreement on Qwen is significantly higher, by 2.6 points [0.9,4.2]. Averaging the keys after rather than
+before the rotary embedding brings nothing by itself: without the scores, KL is 2.7% [0.0,6.2] and 1.9%
+[−0.8,4.3]higher. Withthescores,itis3.3%[0.2,6.9]and1.0%[−1.3,3.4]higher,andlevelontheretrieval
+test(+0.7and−1.1%,neithersignificant). Thegainthuscomesfromthescoresalone. TheylowerKLjust
+asmuchwhenthekeysareaveragedbeforetheembedding,by8.1%[4.8,11.0]and23.6%[21.0,26.2]. An
+earliertestcomparedbothchangestogetherwiththeoldmerger;itsrulewasmetaswell,with5.3%[1.4,8.5]
+and23.3%[21.0,25.6]lowerKL.Withtheoldmergeronbothsides,theKLofthegroupsis17.6%lower
+thanthatofourcuts,onQwen[15.1,20.0]andonLlama[14.3,20.6].
+Eachpartoftheconflict. Table13leavesoutonepartofEq.(11)atatime,ondevelopmentdata. Every
+partisneededonbothmodels. WithoutthedistanceofthekeysKLis13.0%(Qwen)and19.2%(Llama)
+higher, without that of the values 10.6 and 9.6%, and without the predicted reads 26.7 and 28.9%. The
+predictedreadsalonedonotsufficeeither: KListhen77.9and70.3%higher. Thesecondpartofthetable
+variestheshareofexacttokens. Wehadtakenoverthe60%fromourearlierversionandnevertunedthem
+forthegroups: onthesedata,ashareof40or50%wouldlowerKLbyanother4–8%,whereas70or80%
+raiseitby11–28%.
+D.5 Secondtrainingseed
+Wetrainedthescorerandthemergeroncemorewithanotherseed. ThegroupsthenhaveaKLof27.9(Qwen)
+and17.9(Llama)onthe420examples,against28.5and18.5withthefirstseed(−2.1%[−6.1,+1.3]and
+−3.5%[−6.8,−0.3]). AgainsttheDMC-style,NCA-styleandKVzapcontrolsKLis54,52and78%lower
+onQwenand62,63and79%onLlama,andnotaskscoreislower. Therulecomparedthegroupswiththe
+earlierversionofourmethod,whosescorerwasalsotrainedwiththesecondseed. KLis22.7%[19.6,25.6]
+and39.4%[36.9,41.9]lower,shortfactsdonotsuffer,andthetaskscorediffersby+0.2[−1.3,+1.6]and
+−1.0points[−2.2,+0.3]. Theruleexcludedalossofmorethan2pointsandwasthereforenotmet,by0.2
+pointsonLlama. Onall820examplesandwiththefirstseed,thedifferenceonLlamais−0.1[−1.1,+0.9].
+Wealsotrainedthetwoclosestalternativesagainwiththesecondseed: DMC-stylecutsandgroupsby
+keydistance,bothwithourscorerandourmerger. TheruleaskedforalowerKLofourgroupsagainstboth
+onbothmodelsandwasmet. Onthe420examples,KLis18.1%[15.0,21.2]and19.0%[15.7,22.3]lower
+onQwenand11.5%[8.2,14.6]and16.5%[13.4,19.8]loweronLlama,muchaswiththefirstseed(Table5).
+OntheretrievaltestKLis20–34%lower. Recallis2.7[0.9,4.5]and1.9points[0.3,3.5]higheronQwen
+30
+
+--- PAGE 31 ---
+Qwen3-8B Llama-3.1-8B
+Paircost KL change(%) KL change(%)
+ρ ρ δKδV (ours) 26.5 16.0
+i j ij ij
+ρ ρ δV 30.0 +13.0[+9.3,+16.8] 19.1 +19.2[+13.7,+25.4]
+i j ij
+ρ ρ δK 29.3 +10.6[+7.0,+14.0] 17.5 +9.6[+5.1,+14.4]
+i j ij
+ρ ρ 47.2 +77.9[+70.4,+85.9] 27.2 +70.3[+62.5,+78.0]
+i j
+δKδV 33.6 +26.7[+20.6,+33.7] 20.6 +28.9[+23.2,+34.5]
+ij ij
+40%exacttokens 24.3 −8.3[−12.7,−4.0] 15.0 −6.1[−10.8,−0.6]
+50% 24.4 −8.2[−12.6,−4.2] 15.3 −4.0[−7.3,−0.5]
+70% 29.6 +11.7[+7.5,+16.5] 17.7 +10.8[+5.3,+17.1]
+80% 33.9 +27.7[+22.5,+32.9] 19.1 +19.4[+12.9,+26.6]
+Table13: Partsoftheconflict,andshareofexacttokens,on200developmentexamplesof8Ktokensper
+modelat8×: KL×103 anditschangeagainstoursetting. Themergeristheonetrainedforoursetting.
+420examplesofthemaintest Retrievaltest
+Oursagainst KL(%) Score Agree Short KL(%) Recall
+Qwen3-4B
+DMC-stylecuts −12.8[−17.0,−8.4] −1.1[−2.9,+0.5] −1.0 +0.3 −32.4[−34.7,−30.0] +2.2[+0.4,+4.2]
+groupsbykeydistance −14.0[−17.1,−11.2] +1.4[−0.0,+2.8] +1.8 +0.3 −14.4[−16.7,−12.3] +1.9[+0.1,+3.7]
+runsof32 −21.0[−24.2,−17.8] −0.8[−2.4,+0.7] +0.5 −0.1 −34.3[−37.6,−31.1] +1.5[−0.3,+3.5]
+DMC-style −49.1[−52.5,−45.3] +1.3[−0.3,+3.1] +5.9* +19.2* −62.1[−64.1,−60.0] +12.4[+9.8,+15.1]
+Table 14: Our method on Qwen3-4B at 8×. The first three layouts have the same scorer and their own
+read-weightedmerger. NotationasinTable5.
+andlevelonLlama. OnemeasurefavorsDMC-stylecuts: ontheretrievaltestofLlama,theiranswersagree
+morewiththoseofthefullcache,by3.1points[1.1,5.2](2.6[0.4,4.8]withthefirstseed).
+D.6 Athirdmodel,withascorertrainedfromscratch
+Thescorersofourtwo8BmodelsstartfromthereleasedKVzapscorers. Toseewhetherthemethodneeds
+thisstart,wetrainedascorerforQwen3-4Bfromrandomweights,withthesametexts,targetandnumberof
+stepsastheothers,andthenonemergerforeachlayout. Onheld-outnaturaltextthisscorerfinds58%of
+whataperfectchoicewouldkeep,against54and63%forthetwo8Bmodels. Weranthe420examplesof
+themaintestandtheretrievaltestat8×. TheruleaskedforlowerKLthanwiththethreelayoutsthatuse
+thesamescorerandtheirownmerger,andthantheDMC-stylecontrol,andwasmet: KLis13–21%and
+49%lower(Table14). Ontheretrievaltestitis14–34%and62%lower, andourrecallis82.0%, against
+69.6–80.5% for the others. NCA-style and KVzap are missing because no released scorer exists for this
+model.
+D.7 Readingonlythebestentries
+Incompressedsparseattentionasecondstageletseachqueryreadonlysomeoftheentries. Wesimulate
+an ideal second stage: each query head reads the 64 or 256 entries with the highest true attention scores,
+whilethetextisreadandwhiletheanswerisgenerated,togetherwiththefirstfourtokensandthewindow.
+Everylayouthasourscorerandourmerger,andnothingistrainedforthis. TheruleaskedforlowerKLof
+31
+
+--- PAGE 32 ---
+Qwen3-8B Llama-3.1-8B
+KL Recall(%) KL Recall(%)
+all k=256 k=64 all k=256 k=64 all k=256 k=64 all k=256 k=64
+Ours 28.6 28.5 31.0 86.2 85.3 83.1 18.7 20.2 31.3 85.2 86.0 83.6
+DMC-stylecuts 34.2 34.4 37.5 84.8 84.7 82.5 20.7 22.6 32.4 83.7 85.0 81.7
+groupsbykeydistance 33.6 33.4 35.8 85.1 84.4 82.8 22.4 23.5 33.7 84.3 84.3 82.3
+runsof32 38.5 38.3 39.4 – 83.6 82.7 21.9 23.8 34.5 – 84.6 81.9
+Table15: KL×103 onthe420examplesandrecallontheretrievaltestwheneachqueryheadreadsallentries
+or only its best k. Every layout has our scorer and our merger. Our own numbers come from the faster
+programanddifferslightlyfromTable2.
+ourgroupsonthe420examplesthanwithDMC-stylecuts,groupsbykeydistanceandrunsof32,forboth
+numbersofentriesandonbothmodels,andwasmet: KLis11–26%lowerwhen256entriesarereadand
+4–21%lowerwith64(Table15). Ontheretrievaltestitis16–35and6–28%lower, andrecallis0.4–2.0
+points higher in all 12 comparisons, significantly in 5 of them. Against the DMC-style and NCA-style
+controlsKLis45–59and27–57%loweronthe270examplesonwhichourcutshadmissedthisrule;the
+groupsmeetit. Readingfewerentrieshasitsprice: comparedwithreadingallofthem,theKLofourgroups
+islevelonQwenand8%higheronLlamawith256entries;with64itis8and68%higher. Atrainedselector
+wouldmakemistakesthatanoracledoesnotmake.
+E Longer texts and other compression rates
+Table16collectsallcomparisonsofourgroupswiththethreelayoutsthathaveourscorerandourmerger,
+too. KLislowerin74ofthe75,in73ofthemsignificantly;at64KtokensitishigherthanwithDMC-style
+cuts(AppendixE.2).
+E.1 16Kand32Ktokens
+Table 17 gives the intervals at 16K and 32K tokens. At 16K tokens KL is 57–82% lower than with each
+control,andthetaskscoreis3–6pointshigher,significantlyinallsixcomparisons. Wehadsetnorulefor
+thislength. Comparedwiththeearlierversionofourmethod,KLis28.6%[26.2,30.9](Qwen)and38.7%
+[35.6,42.0](Llama)lower,andthetaskscorediffersby−1.4[−3.8,+0.8]and+2.9[+0.9,+5.3]points. At
+32Ktokensourrulecomparedthegroupswiththeearlierversionofourmethod. KLis24.6%[21.8,27.5]
+(Qwen)and27.6%[24.7,31.5](Llama)lower, withtaskscores+0.3[−1.5,+1.8]and+0.5[−1.2,+2.2]
+points apart; the rule was met. Against fixed runs and DMC-style cuts that also have our scorer, but the
+simplermergerofthecuts,KLis27and26%(Qwen)and32and27%(Llama)lower. Withourmergerin
+everylayoutaswell,theruleaskedforalowerKLofourgroupsagainsteachalternativeonbothmodelsand
+wasmet(Table16). Thetaskscoreshowsnosuchgain. OnQwenitis1.8pointslowerthanwithDMC-style
+cuts [0.4,3.3], and the other five differences are not significant. The set at 32K has about eleven source
+documents,andtheintervalsareoverthese. Thesamecomparisonat16Ktokens,onthetextsofthefirsttest,
+wasrunlater,withoneruleforeachlayout;allthreeweremet(Table16). Thetaskscorediffersby−1.4to
++2.4points;2ofthesixdifferencesaresignificant,inourfavour.
+E.2 64Kand128Ktokens
+Theexamplesaremulti-keyneedles,multi-valueneedlesandvariabletrackingwithlongerfillertext,and
+HotpotQAquestionsofthemaintestwhosepassagesareshuffledamongthoseofotherquestions. Scorer
+32
+
+--- PAGE 33 ---
+Test DMC-stylecuts groupsbykeydistance runsof32
+Qwen3-8B
+8K,maintest −16.6[−20.1,−12.9] −15.1[−17.8,−12.4] −25.9[−31.0,−21.5]
+8K,retrievaltest −31.9[−34.1,−29.5] −15.7[−17.9,−13.3] –
+8K,newquestions −19.4[−23.3,−15.0] −15.7[−20.1,−11.6] −27.2[−30.1,−24.5]
+8K,newretrievalquestions −33.6[−35.5,−31.6] −12.8[−15.8,−9.7] −31.6[−33.7,−29.4]
+8K,secondtrainingseed −18.1[−21.2,−15.0] −19.0[−22.3,−15.7] –
+8K,secondseed,retrievaltest −33.4[−35.2,−31.5] −23.0[−25.5,−20.6] –
+8K,17furthertasks −23.0[−27.2,−17.8] −20.4[−25.3,−15.7] −25.7[−29.3,−21.4]
+16K −24.8[−27.2,−22.2] −17.5[−19.1,−15.7] −27.5[−29.6,−25.2]
+32K −24.1[−28.5,−20.9] −14.4[−16.6,−12.2] −26.0[−29.9,−22.3]
+8K,4× −31.1[−35.4,−25.8] −23.9[−33.5,−15.1] −39.7[−47.6,−33.2]
+8K,16× −4.5[−9.4,−0.7] −4.9[−6.4,−3.4] −14.5[−16.6,−12.4]
+8K,16×,retrievaltest −7.7[−9.6,−5.8] −8.3[−9.4,−7.2] −21.8[−23.1,−20.5]
+Llama-3.1-8B
+8K,maintest −10.3[−13.8,−6.3] −17.2[−19.8,−14.7] −15.5[−19.1,−11.4]
+8K,retrievaltest −34.1[−36.8,−30.9] −21.6[−24.4,−17.9] –
+8K,newquestions −14.8[−19.5,−9.8] −18.7[−22.6,−15.0] −21.1[−24.2,−17.9]
+8K,newretrievalquestions −34.3[−35.8,−32.9] −21.2[−23.0,−19.3] −34.8[−36.4,−33.0]
+8K,secondtrainingseed −11.5[−14.6,−8.2] −16.5[−19.8,−13.4] –
+8K,secondseed,retrievaltest −34.2[−36.9,−31.0] −20.5[−23.3,−16.8] –
+8K,17furthertasks −19.8[−23.2,−15.8] −29.7[−33.1,−26.1] −28.2[−31.7,−24.6]
+16K −18.0[−21.6,−13.5] −24.9[−27.1,−22.8] −25.1[−27.0,−23.2]
+32K −14.9[−30.5,−4.4] −21.5[−23.3,−19.1] −20.2[−21.8,−19.1]
+64K,48newtexts +14.5[+8.8,+20.9] −9.6[−13.5,−5.5] −12.7[−16.8,−7.9]
+128K,32newtexts −13.4[−16.0,−10.8] −19.7[−21.6,−17.8] −43.8[−45.2,−42.5]
+128K,32furthernewtexts −6.5[−10.9,−1.8] −15.6[−17.1,−14.0] −36.5[−39.0,−34.0]
+8K,4× −26.6[−30.5,−22.1] −34.3[−37.3,−31.3] −30.9[−34.7,−26.7]
+8K,16× −2.2[−4.9,+0.5] −7.4[−9.3,−5.5] −16.6[−19.2,−14.1]
+8K,16×,retrievaltest −17.8[−19.7,−16.0] −10.4[−11.8,−9.0] −26.2[−28.2,−24.3]
+Table16: Conflictgroupsagainstthethreelayoutsthathaveourscorerandourmerger,ateverylengthand
+rateandwithbothtrainingseeds: changeofKL(%)with95%intervals. At8×ifnorateisgiven. At128K
+tokensourmethodleavesoutρ ρ .
+i j
+33
+
+--- PAGE 34 ---
+Against KL(%) Score
+DMC-style −58.4[−60.1,−56.5] +3.8[+0.2,+7.5]
+Qwen NCA-style −56.5[−58.1,−54.7] +5.0[+1.7,+8.7]
+KVzap −81.4[−82.2,−80.6] +6.0[+2.7,+9.8]
+16K
+DMC-style −62.1[−64.6,−59.0] +3.1[+0.7,+5.7]
+Llama NCA-style −61.8[−64.8,−57.4] +5.2[+2.2,+8.5]
+KVzap −82.2[−83.9,−80.1] +5.9[+2.5,+9.6]
+DMC-style −50.0[−52.2,−47.2] +0.1[−2.1,+1.9]
+Qwen NCA-style −45.1[−49.7,−39.0] +1.3[−0.7,+3.3]
+KVzap −78.0[−80.0,−75.6] +5.8[+3.2,+8.1]
+32K
+DMC-style −52.5[−58.7,−48.3] +2.6[−0.8,+6.1]
+Llama NCA-style −48.0[−56.3,−42.5] +2.9[−0.5,+6.1]
+KVzap −79.5[−83.9,−75.7] +3.4[−2.6,+9.1]
+Table17: Ourmethodagainstthethreecontrolsat16Kand32Ktokens: changeofKLanddifferenceintask
+score(points),with95%intervals.
+64K 128K
+Method Recall KL Recall KL Hotpot M-key M-value Track
+Fullcache 71.7 0.0 67.9 0.0 61.7 100.0 75.0 35.0
+KVzap 40.8 109.7 0.8 283.8 0.0 0.0 3.1 0.0
+DMC-style 67.9 21.5 45.4 40.3 16.7 100.0 37.5 27.5
+NCA-style 65.7 34.8 47.2 51.1 25.0 100.0 31.2 32.5
+NCA-style,ourscorer 67.3 17.4 48.4 36.0 13.1 87.5 53.1 40.0
+DMC-stylecuts,ourscorer – – 61.0 21.4 58.3 100.0 53.1 32.5
+pair-conflictcuts 66.7 14.4 69.1 20.9 67.1 100.0 71.9 37.5
+Ourswithρ ρ 70.4 12.6 59.4 28.3 43.3 100.0 59.4 35.0
+i j
+Ourswithoutρ ρ 67.6 13.1 66.3 18.3 66.5 100.0 68.8 30.0
+i j
+Table18: Llama-3.1-8Bat64K(48examples)and128Ktokens(32examples). Recallaveragesthreetasks
+oftheretrievaltestandtheF1ofHotpotQA(%). Thelastfourcolumnssplittherecallat128K(8examples
+each). Ourmethodusesthefactorρ ρ ofEq.(11)upto64Ktokensandleavesitoutbeyond.
+i j
+andmergersarethoseofthemaintest. Qwen3-8Bisleftout: itisbuiltforabout40Ktokens,andlonger
+textswouldneedarescaledpositionencodingsuchasYaRN[Pengetal.,2024],withwhichneitherscorer
+normergersweretrained. Table18givesrecallandKL.At64Ktokensourrulecomparedthegroupswith
+theearlierversionofourmethodandwasmet: KLis12.0%[5.6,17.5]lower,andrecall3.8pointshigher
+[−0.1,8.8]. Thesameruleat128Ktokenswasnot met. TheretheKLofthegroupsis35.4%[31.3,39.2]
+higher,ineveryoneofthe32examples,andtheirrecallis9.7pointslower[1.5,19.3]. OnLlama,theleadof
+thegroupsoverthecutsshrinkssteadilywiththelength,from39%at16Ktokensto28%at32Kand12%
+at64K.AgainsttheDMC-style,NCA-styleandKVzapcontrolsthegroupsstillleadat128K:KLis29.7%
+[27.1,32.3],44.5%[42.9,46.2]and90.0%[89.7,90.4]lower,andrecallis14.0[4.0,23.8],12.2[3.5,21.1]
+and58.6points[49.2,68.1]higher.
+Why the groups first lost at 128K tokens. We looked for the cause on development texts of the same
+length. Atextisreadasastream,sotheKLatpositionpisthatofatextoflengthp. Thelossofourcutsis
+flatuptoabout80Ktokens,andthatofthegroupsislower. Inthelast16KtokensKL×103 risesto71–76
+34
+
+--- PAGE 35 ---
+100
+50
+20
+10
+0 16 32 48 64 80 96 112 128
+positioninthetext(thousandtokens)
+301×LK
+ourcuts
+groupswithρiρj
+groupswithoutρiρj
+Figure4: KLalongthetext(Llama-3.1-8B,32newtextsofabout128Ktokens). Theconflictthatweights
+pairswiththepredictedreads,Eq.(11),givesthelowestKLatfirstandbyfarthehighestattheend. Without
+theseweightsthegroupsendbelowourcuts.
+withourcutsandto116–138withthegroups(threetexts). Itisnotthefreedomtoskiptokens: runsthat
+arecutbythesameconflictdoevenworse,withaKLof34.6onthe32textsofthefirsttest,against28.3
+withthegroupsand20.9withourcuts. Theread-weightedmerger,whichreliesonthesameprediction,has
+asmallshareinit. Withthesimplermergerofourcuts, KLis24.9, butthisisstill19%higherthanwith
+ourcuts[16.7,21.5]. Ashiftofthebiasdoesnothelp. Themaincauseisthefactorρ ρ : withoutit,KLis
+i j
+18.3onthese32texts,andonthedevelopmenttextsthegroupsendat43–48. Thepredictedreadsfitdistant
+querieslesswell. Forthetokensatpositions4Kto8K,theirrankcorrelationwiththerealreadswithinahead
+is0.53forthenext4Kqueries,0.46forqueries60Ktokenslaterand0.41forqueries110Ktokenslater(five
+texts). Inshortertextsthefactorhelps: at9KtokensKLis11–22%higherwithoutit.
+Thetestofthechange. Afterthechangewasfixed,wedrew32newtextsofabout128Ktokens,8pertask,
+withnewHotpotQAquestions. Withoutthefactor,KLis13.3%[10.6,15.8]lowerthanwithourcutsand
+35.8%[34.0,37.6]lowerthanwiththefactor,andrecalldiffersfromthatofourcutsby+1.7[−8.0,+11.6]
+points. All24retrievaltextshavelowerKLthanwithourcuts,by24–27%pertask. TheeightHotpotQA
+textsallhavehigherKL,by26%onaverage. Suchatextconsistsofthepassagesofmanyquestions,witha
+headerlike“Passage541:” beforeeachpassage. Afterthenumber,thefullmodelissurethatacolonfollows;
+withthegroupsitisnot(meanKL1.4,against0.3withourcuts). Theheadersmakeup4%ofthepositions
+andhalfoftheloss. AtallotherpositionsKLis27%lowerthanwithourcuts,andlowerineachoftheeight
+texts. Theanswersdonotsuffer: F1is60.7%withbothlayouts. Table18showsbothvariantsonthetexts
+ofthefirsttestsat64Kand128Ktokens,whichweusehereforthesecondtime. At64Ktokensthefactor
+makesnosignificantdifference: KLis3.6%higherwithoutit[−0.5,+8.0],andstill8.9%lowerthanwith
+ourcuts[3.1,14.1]. Theexactlimitisthereforenotcritical. With8to12examplespertaskwetreattherecall
+asdescriptive.
+48newtextsof64Ktokens. Thefirstsetat64Ktokenswassmall,hadbeenusedwhilethemethodwas
+built,andlackedthelayoutswithourscorerandourmerger. Wethereforedrew48moretexts,12pertask,for
+themethodasitisusedatthislength,withthefactorρ ρ (Table19). TheruleaskedforlowerKLthanwith
+i j
+eachofthesevenotherlayoutsandwasmetforsixofthem. KLis9.6%[5.5,13.5]lowerthanwithgroups
+bykeydistance,12.7%[7.9,16.8]lowerthanwithrunsof32,7.6%[2.9,12.1]lowerthanwithourcutsand
+42–86%lowerthanwiththethreecontrols. AgainstDMC-stylecutswithourscorerandourmergertherule
+wasnotmet: KLis14.5%[8.8,20.9]higher. Wethenlookedatwherethislossarises. Thepassageheaders
+describedabovemakeup4%ofthepositionsinthetwelveHotpotQAtextsandcarryhalfofourlossthere;
+onthem,KL×103 is291withourgroupsand85withDMC-stylecuts. Atallotherpositionsofthe48texts
+thetwolayoutsarelevel(−1.3%[−3.5,+1.2]): KLwithourgroupsis15%lowerinthefirst16Ktokens
+35
+
+--- PAGE 36 ---
+64K 128K
+Method Recall KL Recall KL KL,retr. KL,Hotpot
+Fullcache 60.2 0.0 61.9 0.0 0.0 0.0
+KVzap 44.0 104.6 1.3 266.2 265.5 268.3
+DMC-style 58.8 25.2 37.3 45.9 44.9 49.0
+NCA-style 52.9 36.7 30.5 54.0 53.0 56.9
+runsof32† 57.6 16.6 49.1 34.8 35.1 34.2
+groupsbykeydistance† 57.8 16.1 49.5 26.2 23.1 35.5
+DMC-stylecuts† 60.6 12.7 58.3 23.6 23.8 23.4
+pair-conflictcuts 59.8 15.7 53.4 24.3 23.7 26.0
+Ours,64K(γ =1) 59.4 14.5 – – – –
+groups,γ =1/2 59.6 13.8 52.0 23.0 19.5 33.4
+Ours,128K(γ =0) – – 52.4 22.1 18.3 33.6
+Table19: Llama-3.1-8Bon48newtextsof64Kand32newtextsof128Ktokens. Recallaveragesthree
+retrievaltasksandtheF1ofHotpotQA(%);KL×103. γ istheexponentofthepredictedreadsintheconflict
+(Table20). †Withourscorerandourmerger.
+and3%higherafterthem. Recalldiffersby−1.1[−5.4,+2.5],+1.6[−4.1,+6.1]and+1.9[−1.1,+4.8]
+pointsfromDMC-stylecuts,key-distancegroupsandruns,andby+0.7[−6.2,+6.7],+6.6[−0.0,+13.4]
+and+15.4[+5.3,+25.5]pointsfromthecontrols.
+Alllayoutswithourscorerandourmergerat128Ktokens. Onthe32textsofthesecondtestwealso
+gave our scorer and our merger to the other layouts. The rule asked for lower KL of our groups against
+eachofthemandwasmet. KL×103 is17.5withourgroups,whichis13.4%[10.8,16.0]lowerthanwith
+DMC-stylecuts, 19.7%[17.8,21.6]lowerthanwithgroupsbykeydistanceand43.8%[42.5,45.2]lower
+than with runs of 32. Recall differs by +2.9 [−7.8,+13.4], −3.8 [−11.7,+2.5] and +5.6 [−6.3,+17.7]
+points. Theconflictcontainsnopredictedreadsatthislength,sothegainoverkeydistancecomesfromthe
+distanceofthevaluesalone. OntheeightHotpotQAtextsDMC-stylecutshavethelowerKL(19.0against
+25.1),asourowncutsdo,becauseoftheheaders.
+32furthertextsof128Ktokens. Forthetestofthesquareroot(seebelow)wedrew32morenewtexts
+(Table19). Wehadsetnoruleforourmethodonthem,buttheresultrepeats: KListhelowestofalllayouts,
+6.5%[1.8,10.9]lowerthanwithDMC-stylecuts,15.6%[14.0,17.1]lowerthanwithgroupsbykeydistance,
+36.5%[34.0,39.0]lowerthanwithrunsof32and8.9%[5.5,12.4]lowerthanwithourcuts. TheHotpotQA
+textsareagaintheexception(33.6against23.4and26.0withthetwokindsofcuts),andagainbecauseofthe
+headers,whichhold45%ofthelossat4.5%ofthepositions. Atallotherpositionsofthesetexts,KLis14%
+lowerthanwithourcutsand9%lowerthanwithDMC-stylecuts.
+Thethreecontrolsat128Ktokens. Onset(a)ofTable3,the32textsofthesecondtest,theruleaskedfor
+lowerKLofourgroupsthanwitheachcontrol. WerantheDMC-styleandtheNCA-stylecontrol,anditwas
+metforboth: KLis56.5%[55.0,58.0]and65.3%[64.3,66.4]lower,oneverysingletext. Thelasttwotexts
+werecomputedafterwehadseeninterimnumbersoftheother30. KVzap,whichneedstheslowerreference
+program,wasnotrunonthisset. Onset(b),the32furthertexts,therewasnorule;KLis51.9,59.1and91.7%
+lowerthanwiththeDMC-stylecontrol,theNCA-stylecontrolandKVzap,againoneverytext. Forrecall
+therewasnoruleeither. Overbothsetsitis20.0points[9.6,30.5]higherthanwiththeDMC-styleand26.8
+points[15.9,37.4]higherthanwiththeNCA-stylecontrol;onset(b)alone,thedifferencetotheDMC-style
+36
+
+--- PAGE 37 ---
+Exponentγ 8K 16K 32K 64K 128K
+1 10.6 10.3 11.2 11.7 27.1
+1/2 10.9 10.2 10.9 10.9 18.9
+1/4 11.6 11.0 11.6 11.5 18.1
+0 12.9 12.1 12.9 12.6 18.5
+min(1,8192/p) 10.6 10.1 11.0 11.1 21.3
+Table20: KL×103 bytextlengthfordifferentweightsofthepredictedreadsintheconflict,(ρ ρ )γδKδV:
+i j ij ij
+32developmenttextsofabout128Ktokens,Llama-3.1-8B.Eachcolumnaveragesoverthepositionsbefore
+thatlength;thelastonecoversthewholetext. pisthepositionoftheblockinthetext.
+control(+15.1[−0.8,+31.2])isnotsignificant. Onset(b),KVzaprecalls51.2points[38.9,63.5]lessthan
+ours.
+Why KL rises near the end with every layout. After about 96K tokens the KL of every layout rises
+(Figure4). WemeasuredtheattentionofLlamaineveryfourthlayeronfourdevelopmenttexts,onepertask.
+Overmostofatextthemodelgives62–66%ofitsattentiontothefirstfourtokensand12–17%totokens
+beyondthewindow. Inthelastquarterthefirstsharefallsto48–52%andthesecondrisesto33–39%. So
+themodelreadsthecompressedparttwotothreetimesasmuchasbefore,andthesameerrorsinitweigh
+thatmuchmore. Therelativeerroroftheattentionoutputgrowswitheverylayoutthatwemeasured: from
+0.02–0.04 to 0.13–0.20 for our groups without ρ ρ , from 0.03–0.05 to 0.18–0.28 for our cuts and from
+i j
+0.02–0.04to0.21–0.33forourgroupswithρ ρ . Therisethusbelongstothemodelclosetoitslimitof131K
+i j
+tokens;alayoutcanonlydampenit.
+Ascorertrainedonlongertexts doesnotremovetheneedforthechange. Wetrainedourscorerfor400
+morestepsontextsof4Kto32Ktokens,withreadsbyalllaterqueriesasthetarget. On32developmenttexts
+of128Ktokens,groupsthatusethenewpredictionsintheconflicthaveaKL85%higher[77,92]thangroups
+withoutthem. Wethereforekeptthescorer. At8Ktokensthenewoneisslightlybetterondevelopmentdata
+(KL−4.1%[−8.0,−0.3]).
+Thescoreroverstatesdifferences. Onthefivedevelopmenttextswealsofittedthelogarithmofthereal
+read to the score, for the tokens that share entries. The slope is 0.72, 0.76, 0.78, 0.68 and 0.64 for five
+stretchesof4Kqueries,fromdirectlyafterthetokensto110Ktokenslater(meanovertheheads). Itwould
+be1ifthepredictedreadswererightuptoacommonfactor. Sowherethescorerexpectstentimestheread,
+laterqueriesreadonlyfourtosixtimesasmuch,andthedistantonesdifferleast. Theproductρ ρ therefore
+i j
+overstateshowmuchmoreharmonepairdoesthananother.
+One weight for every length. A text is read as a stream, so one run also gives the KL at every shorter
+length. Onthe32developmenttextswevariedtheexponentγ in(ρ ρ )γδKδV (Table20). Thefullweightis
+i j ij ij
+thebestofthefixedonesat8Ktokensandbyfartheworstat128K;withoutanyweightitisnearlytheother
+wayround. Withγ = 1/2,KLisatmost3%abovethebetterofthesetwoateverylength,andbelowboth
+from16Kto64Ktokens. Anexponentthatfallswiththepositionpoftheblockdoesnotsolvetheproblem:
+withmin(1,8192/p),KLat128Ktokensis15%abovethebetterone,andwithitssquareroot22%(29of
+thetexts). Theharmcomesfromthefirstblocks: theyaregroupedwithalmostthefullweight,andqueries
+100Ktokenslaterreadthemagain. On200developmentexamplesof8Ktokens,γ = 1/2costs5.4%(Qwen)
+and8.9%(Llama)inKL.
+37
+
+--- PAGE 38 ---
+Thesquarerootontestdata. Onthedevelopmenttextsγ = 1/2lookedlikeonesettingforeverylength.
+We therefore tested it, with a rule in two parts. At 8K tokens its KL had to be lower than with groups by
+key distance. It is, by 15.3% [12.4,18.7] (Qwen) and 15.6% [12.5,18.5] (Llama), and it differs from that
+withthefullweightbyonly−0.5%[−3.9,+2.5]and+1.3%[−1.9,+4.7]. Thispartwasmet, anditwas
+metagainonthenewquestionsofSection4.4. At128Ktokensweusedthe32furthernewtexts(Table19).
+ThereKLhadtobelowerthanwitheachofsevenotherlayouts,andatmost5%higherthanwithoutany
+weight. Itislowerthanwithsixofthem. AgainstDMC-stylecutswithourscorerandourmerger,however,it
+is−2.9%[−5.9,+0.3],andagainstnoweight+3.8%[+0.8,+6.9]. Thispartwasnotmet,andwedidnot
+takethesquarerootintothemethod. At64Ktokens,thesamesevencomparisonsonthe48newtextshad
+a rule of their own. KL is 4.8% [1.3,8.2] lower than with the full factor, but 9.0% [4.4,13.9] higher than
+withDMC-stylecutsthathaveourscorerandourmerger,sothisrulewasnotmeteither;theheadersarethe
+reasononcemore. Wherethelengthisunknown,thesquarerootisstillthebettercompromise: itloses4%
+at128Ktokens,whileleavingtheweightoutfromthestartloses17–23%at8K.Againstthefullweightit
+changesKLbynomorethan2.3%ontheretrievaltest,withthesecondtrainingseedandat16×,too. At
+16×,however,therecallofshortfactsislower,by1.2[0.3,2.1]and2.1points[1.4,2.9],andonQwenthe
+taskscoreby1.7points[0.8,2.8].
+KVzap breaksdownat128K,whereitsanswersarefragmentsorloops. Itisnotshortofbudget,sinceit
+keeps12–15%ofthetokensateverylength. Inastream, everylatertokenandeveryhiddenstatethatits
+scorerreadsiscomputedfromthealreadyprunedcache,anddroppedtokenstaketheirattentionwiththem,
+whereasmergedentrieskeepitthroughthebias. Wedidnotseparatethesecauses.
+Precision. Tofit128Ktokensintomemory,theevaluatorstorestheuncompressedreferenceinbf16,the
+precisionofthemodel,andpackstheentrieswithoutpadding. InacheckonLlamathisleftthefullmodel
+andKVzapbitwiseidenticalandchangedthemeanKLofthelayoutsbylessthan1%. Singleexamplesmove
+more: withDMC-stylecutsandourscorer,theKLofsix8Kexampleschangedby−11to+11%andtheir
+meanby2%. Theintervalscontainthisnoise,becausetheyresamplewholeexamples. Wecomputedthreeof
+the128Kexamplesagaininfreshprocesseswiththemethodsinanotherorder;everyvalueandanswerwas
+identical.
+E.3 4×and16×
+Table21givesallmeasuresatthethreerates. At16×ourmethodstillrecalls95%(Qwen)and97%(Llama)
+oftheshortfacts,thecontrolsonly27–53%,anditstaskscoresare2–6pointshigherthantheirs. Therule
+comparedthegroupswiththeearlierversionofourmethodatthesamerate. KLis12.9%[9.8,16.7]and
+22.0%[19.6,24.3]lowerandshort-factrecall2.8and1.1pointshigher,butthetaskscoreonLlama(−0.2
+[−2.1,+1.7])missesthemarginof−2pointsby0.1,sotherulewasnotmet. At4×,testedonQwen,the
+rule was met: KLis 40.4%[35.6,44.5]lower than withthe earlier version, at level task scoresand recall.
+OnLlamaourmergerandthoseofthecontrolsweretrainedat4×later. TheruleaskedforlowerKLthan
+eachofthethreecontrolsandthanourcuts,withoutalossofmorethan2pointsinthetaskscoreorofmore
+than1pointonshortfacts(2againstourcuts),andwasmet: KLis73.4%[71.6,75.1],76.0%[73.4,78.5],
+91.7%[91.1,92.2]and51.0%[48.5,53.3]lower. Withourscorerandourmergerineverylayout,KLat4×
+is24–40%loweronbothmodels,andthisrulewasmet,too(Table22).
+16×withourscorerandourmergerineverylayout. Wetrainedthemergerofeachlayoutanewatthis
+rate. TheruleaskedforlowerKLonthe420examplesofbothmodels,withoneverdicteachforDMC-style
+cuts,groupsbykeydistanceandrunsof32. Itwasmetagainstgroupsbykeydistanceandrunsof32,where
+38
+
+--- PAGE 39 ---
+Qwen3-8B Llama-3.1-8B
+KL Score Short KL Score Short
+KVzap 54.9 35.3 99.1 61.4 38.8 96.6
+DMC-style 28.6 34.8 96.3 19.2 38.8 99.0
+4× NCA-style 25.6 35.3 99.2 21.2 38.3 99.3
+pair-conflictcuts 16.5 36.6 99.5 10.4 39.8 99.7
+Ours 9.8 36.4 99.6 5.1 39.1 99.7
+KVzap 127.4 33.0 84.6 83.2 34.6 77.7
+DMC-style 60.2 31.8 79.5 46.5 37.7 93.2
+8× NCA-style 58.0 32.6 89.7 48.5 36.7 94.1
+pair-conflictcuts 36.5 34.5 98.8 29.3 39.8 99.4
+Ours 28.5 34.4 99.3 18.5 38.9 99.4
+KVzap 193.8 25.1 28.4 132.1 28.1 37.7
+DMC-style 106.2 28.8 28.5 89.0 31.7 52.7
+16× NCA-style 121.0 26.8 37.3 95.6 31.3 26.7
+pair-conflictcuts 73.4 30.4 91.8 63.1 34.6 95.7
+Ours 63.9 30.9 94.6 49.2 34.4 96.8
+Table21: Threecompressionratesonthesame420examplespermodel. Everymergerwastrainedatitsrate.
+420examplesofthemaintest Retrievaltest
+Oursagainst KL(%) Score Agree Short KL(%) Recall
+Qwen3-8B
+DMC-stylecuts −31.1[−35.4,−25.8] −0.5[−1.3,+0.4] +2.1* +0.1 – –
+groupsbykeydistance −23.9[−33.5,−15.1] +0.5[−0.7,+1.8] +2.2* +0.1 – –
+runsof32 −39.7[−47.6,−33.2] +0.8[−0.5,+2.1] +1.7 +0.1 – –
+Llama-3.1-8B
+DMC-stylecuts −26.6[−30.5,−22.1] −0.4[−1.2,+0.3] +1.2 +0.1 – –
+groupsbykeydistance −34.3[−37.3,−31.3] −0.9[−2.0,+0.0] +1.9 +0.1 – –
+runsof32 −30.9[−34.7,−26.7] −0.2[−1.2,+0.8] +2.3 +0.1 – –
+Table22: Ourmethodat4×againstthelayoutswithourscorerandourmerger,on420examples;notationas
+inTable5. Theretrievaltestwasnotrunatthisrate.
+KLis5–17%lower(Table23). AgainstDMC-stylecutsitwasnotmet: KLis4.5%[0.7,9.4]loweronQwen
+but only 2.2% [−0.5,4.9] on Llama, where the interval includes zero. On the retrieval test, KL is 8–26%
+lowerthanwiththethreelayouts. Alltwelvedifferencesinrecall,onshortfactsandonretrieval,areinour
+favour,andtenofthemaresignificant;ofthesixdifferencesinthetaskscoreoneissignificant,inourfavour.
+Thetablealsoshowscutsbythesameconflict,whereonlyneighboursmayshareanentry;wehadsetnorule
+forthem.
+Recallat16×onnewquestions. Ourtestsat8×aretoosmalltoshowdifferencesinrecallofoneortwo
+points. Wethereforedrewnewquestionsfor16×,wheremoreislost: foreachmodel1,000questionsofthe
+fourretrievaltasks,and200textswitheightshortfactseach. Everytextcomesintwoversions,whichstate
+thefactswiththenamefirstorwiththeanimalfirst. Thefillertextisthatofthenewquestionsin§4.4;the
+needlesandthefactsarenew. Eachlayouthasourscorerandourmergertrainedatthisrate. Foreachlayout
+andeachofthetwomeasures,theruleaskedforhigherrecallwithourgroupsonbothmodels. Fiveofthesix
+rulesweremet(Table24). TheonethatwasnotmetconcernsshortfactsagainstDMC-stylecuts,whichare
+39
+
+--- PAGE 40 ---
+420examplesofthemaintest Retrievaltest
+Oursagainst KL(%) Score Agree Short KL(%) Recall
+Qwen3-8B
+DMC-stylecuts −4.5[−9.4,−0.7] +0.7[−0.9,+2.3] +1.0 +0.2 −7.7[−9.6,−5.8] +0.8[−1.4,+2.9]
+groupsbykeydistance −4.9[−6.4,−3.4] +0.9[−0.4,+2.3] +2.2* +1.8* −8.3[−9.4,−7.2] +2.9[+0.5,+5.3]
+runsof32 −14.5[−16.6,−12.4] +1.4[+0.0,+2.8] +3.3* +4.2* −21.8[−23.1,−20.5] +6.7[+3.8,+9.7]
+sameconflict,onlyneighbours −5.0[−6.5,−3.5] +0.6[−0.5,+1.8] +1.3 +0.5 −10.0[−10.9,−9.0] +0.4[−1.4,+2.1]
+Llama-3.1-8B
+DMC-stylecuts −2.2[−4.9,+0.5] −0.5[−2.4,+1.5] +0.6 +2.4* −17.8[−19.7,−16.0] +9.1[+6.7,+11.6]
+groupsbykeydistance −7.4[−9.3,−5.5] −1.1[−3.0,+0.7] +2.4* +4.4* −10.4[−11.8,−9.0] +6.3[+4.2,+8.5]
+runsof32 −16.6[−19.2,−14.1] −0.3[−2.1,+1.6] +3.0* +8.9* −26.2[−28.2,−24.3] +13.7[+11.0,+16.5]
+sameconflict,onlyneighbours −2.9[−4.7,−1.0] +0.5[−1.1,+2.0] −0.5 +0.5 −12.5[−13.8,−11.1] +4.2[+2.3,+6.1]
+Table23: Ourmethodat16×againstthelayoutswithourscorerandourmerger;notationasinTable5.
+Layout Retrievaltest Oursminusit Short Oursminusit
+Qwen3-8B
+Fullcache 87.1 99.5
+Ours 78.2 94.7
+DMC-stylecuts 76.6 +1.7[+0.6,+2.7] 95.0 −0.3[−0.9,+0.3]
+groupsbykeydistance 76.1 +2.2[+1.2,+3.1] 93.0 +1.8[+1.2,+2.3]
+runsof32 71.9 +6.3[+5.2,+7.5] 89.8 +4.9[+4.2,+5.6]
+Llama-3.1-8B
+Fullcache 86.5 99.7
+Ours 81.4 95.5
+DMC-stylecuts 74.2 +7.2[+6.2,+8.2] 93.8 +1.7[+1.1,+2.3]
+groupsbykeydistance 75.3 +6.1[+5.2,+7.0] 92.2 +3.3[+2.7,+3.9]
+runsof32 70.0 +11.4[+10.3,+12.5] 87.7 +7.8[+7.1,+8.6]
+Table24: Recall(%)at16×on1,000newretrievalquestionsand200newtextswithshortfacts,everylayout
+withourscorerandourmerger;differencesinpointswith95%intervals.
+levelwithoursonQwen(−0.3[−0.9,+0.3])andbehindonLlama. KLontheretrievalquestionsis7–27%
+lowerthanwiththethreelayouts.
+E.4 Halfoftheentries
+WhatisalowerKLworthinmemory? Table25comparesourmethodwithcontrolsthatkeeptwiceasmany
+entries. At8×itsKLislevelwithorlowerthanthatofthecontrolsat4×, exceptagainsttheNCA-style
+layout on Qwen, where it is 11.3% [1.8,20.0] higher. No task score differs significantly, and no recall of
+short facts is lower. At 16× it recalls 2.7–19.1 points more short facts than the controls at 8×, each time
+significantly,and2.1–9.3pointsmoreontheretrievaltest,significantlyinfiveofsixcases. ItsKListhen
+41–50% lower than that of KVzap and 2–10% higher than that of the other two. Its task score is 0.1–3.3
+pointslower,significantlyonlyagainsttheDMC-stylecontrolonLlama.
+Wesawthisinresultsthatwealreadyhad. Wethereforefixedrulesandrepeatedbothcomparisonsonthe
+760newquestionspermodel(theirseconduse). Withourmethodat16×,therulesaskedforhigherrecallof
+shortfactsthaneachcontrol,andforalossofatmost2pointsonretrieval. Bothweremetonbothmodels:
+oursrecalls2.3–19.7pointsmoreshortfactsand2.6–9.2pointsmoreinretrieval,eachtimesignificantly. The
+othertwomeasureshadnorule. KLis45–51%lowerthanthatofKVzapanddiffersfromthatoftheother
+twoby−13to+11%. Thetaskscoreis2.1–5.0pointslower,significantlyinallsixcomparisons.
+Withourmethodat8×andthecontrolsat4×,lessisatstake: atthisratethecontrolsthemselvesrecall
+40
+
+--- PAGE 41 ---
+Qwen3-8B Llama-3.1-8B
+Oursagainst KL(%) Score Short Recall KL(%) Score Short Recall
+Oursat8×,controlsat4×: maintest
+DMC-style −0.3 −0.4 +3.0* – −3.3 +0.1 +0.4 –
+NCA-style +11.3* −1.0 +0.1 – −12.7* +0.6 +0.1 –
+KVzap −48.0* −0.9 +0.3 – −69.8* +0.1 +2.8* –
+Oursat8×,controlsat4×: newquestions
+DMC-style −2.0 −1.7* +2.9* −1.0 −11.8* +1.0 +0.4 +1.2
+NCA-style +12.1* −1.3* +0.4 −2.1* −22.8* −1.2 +0.1 +0.5
+KVzap −50.2* −2.1* +0.2 −2.3* −70.4* −0.3 +3.0* +1.8*
+Oursat16×,controlsat8×: mainandretrievaltest
+DMC-style +6.1* −0.9 +15.1* +2.2 +5.9* −3.3* +3.6* +2.1*
+NCA-style +10.1* −1.8 +4.8* +5.3* +1.5 −2.2 +2.7* +2.9*
+KVzap −49.8* −2.2 +10.0* +8.1* −40.8* −0.1 +19.1* +9.3*
+Oursat16×,controlsat8×: newquestions
+DMC-style +11.3* −2.2* +14.0* +4.8* −0.4 −2.1* +2.3* +2.7*
+NCA-style +9.7* −3.3* +3.5* +6.4* −12.6* −5.0* +3.5* +2.6*
+KVzap −51.2* −3.7* +7.1* +9.2* −44.6* −2.7* +19.7* +8.3*
+Table25: Ourmethodagainstthethreecontrolswhentheykeeptwiceasmanyentries. KL:changein%;the
+othercolumns: differenceinpoints. Recall: retrievaltest. Astarmarks95%intervalsthatexcludezero.
+96–99% of the short facts. The rules allowed a loss of at most 1 point on short facts and of 2 points on
+retrieval. Theruleforshortfactswasmetonbothmodels,withdifferencesof+0.1to+3.0points. Therule
+forretrievalwasmetonLlama(+0.5to+1.8points)butnotonQwen,whereoursrecalls1.0–2.3pointsless.
+OnLlama,KLis12–70%lowerthanthatofthethreecontrols,andnotaskscoredifferssignificantly. On
+Qwen,KLis50%lowerthanthatofKVzap,levelwiththatoftheDMC-stylecontroland12.1%[6.1,18.5]
+higherthanthatoftheNCA-stylelayout;thetaskscoreis1.3–2.1pointslower,eachtimesignificantly.
+Inshort,halfoftheentriesareenoughat16×forrecallingfacts,butnotforthetaskscore. At8×they
+areenoughforbothonLlama,andonQwenonlyforshortfacts.
+Thisholdsforthethreecontrolsonly. Againstthelayoutsthathaveourscorerandourmerger,halfofthe
+entriesarenotenough: KListhenabouttwiceashigh.
+F If the groups must be runs: pair-conflict cuts
+Beforewedevelopedthegroups,ourmethodmergedonlyneighbours. Itusedaconflicttodecidewhereone
+runendsandthenextbegins. Thesepair-conflictcutsremainusefulwhereanentryhastostandforastretch
+oftext,andtheycomewithaguarantee. Thissectiondefinesthemandgivesthemainresults;AppendixIhas
+allothers. “Ourcuts”alwaysmeansthisearliermethod.
+F.1 Definition
+Theexacttokensarechosenbyourscorerasinthemaintext,withf = 1. Theotherentriesareruns. For
+2
+twotokensi < j ofoneheadtheconflictis
+w = p p δKδV, (18)
+ij i j ij ij
+41
+
+--- PAGE 42 ---
+withδK andδV asinEq.(11). Inplaceofthepredictedreadsithasp ,theprobabilitythatanewrunstarts
+i
+attokeni. Tokensindifferentrunsarenotmerged,soasetofcutsC avoidstheconflictofallpairsthatit
+separates. Wewanttoavoidasmuchaspossible:
+∑︂
+Φ(C) = w . (19)
+ij
+i<j:i,jseparatedbyC
+Withinahead,cutsareplacedonebyone. Ifpositiontliesinarunthatspansthetokensl,...,u−1,acut
+beforetgainstheconflictbetweenitstwosides,
+∆(t) =
+∑︁t−1∑︁u−1w
+, (20)
+i=l j=t ij
+andeachstepcutswherethegainislargest. Thegainsofaheadneverincreasefromsteptostep. Wepoolthe
+gainsofallheadsandkeepthe(1−f)B−H largestones,soheadswithmoreconflictreceivemoreruns.
+Proposition2. Φismonotoneandsubmodularinthesetofcuts. KeepingtheK largestpooledgainsisthe
+greedyalgorithmoverallheads,andthereforeΦ(C ) ≥ (1−1/e) max Φ(C).
+greedy |C|=K
+Proof. Fix a block. For head r and a cut before position t, let A = {(r,i,j) : i < t ≤ j} be the
+r,t
+⋃︁
+pairsthatthecutseparates. ForasetC ofcuts,Φ(C)isthetotalweightof A . Withnonnegative
+(r,t)∈C r,t
+weightsthisisaweightedcoveragefunction,whichismonotoneandsubmodular. Theheadshavenopairsin
+∑︁
+common,soΦ = Φ ,whereΦ dependsonlyonthecutsofheadr.
+r r r
+Thegreedyalgorithmoverallheadsadds,ateachstep,thecutwiththelargestgain. Sinceheadsdonot
+interact,thebestcutofheadrisalwaysthenextoneofitsowngreedysequence,anditsgaindoesnotchange
+whenotherheadsreceivecuts. Bysubmodularitythegainsofeachheadneverincrease. Thegreedyalgorithm
+over all heads therefore takes the largest remaining element of H nonincreasing sequences at every step,
+whicharetheK largestgainsoverall. Thisiswhatourruledoes. Thefactor1−1/eistheclassicalbound
+forgreedymaximisationofamonotonesubmodularfunctionunderacardinalityconstraint[Nemhauseretal.,
+1978]. Theconditionthateveryheadkeepsatleastoneentryholdsbyitself,sinceaheadwithoutcutshas
+onerun. Theguaranteeconcernstheconflictthatisavoided,notthefinalKL. □
+Thecutsareplacedonthewholeblock,beforetheexacttokensaretakenoutoftheruns;thelowest-scored
+tokenofarunalwaysstays,sonorunisemptied. About60%oftheentriesaresingletokens,becausesome
+runsconsistofonetoken. Theseare7–8%ofthetext;theothertokensaremergedinrunsof18onaverage.
+Merger. Themergeroftheserunsdoesnotseethescores. Itsweightsanditsbiasare
+(︁ )︁
+ω = softmax A [k ;v ]+b [o ] ,
+t t∈S r t t r t
+(21)
+β = log|S|+β .
+S r
+Thekeysareaveragedbeforetherotaryembedding,andthemergedkeyisrotatedatthepositionofthelast
+tokenofitsrun. Ondevelopmenttextsthismovesatokenby13–15positionsinthemedianandby63at
+most. TheDMC-styleandNCA-stylelayoutsofTable1havethesamemerger.
+F.2 Boundarypredictor
+ThefactorpinEq.(18)comesfromalinearlayerinthestyleofDMC.Itgiveseachtokenamergelogit
+a = u⊤[k ;v ]+e , (22)
+r,i r i i r
+whichislargeiftokenishouldjointherunbeforeit. Theprobabilitythatanewrunstartsatiis
+p = σ(−a −c),
+r,i r,i
+(23)
+∑︁ (︁ ∑︁ )︁
+max 1, p = B.
+r i r,i
+42
+
+--- PAGE 43 ---
+Against KL(%) Score Short
+DMC-style −38.8[−41.1,−36.3] +1.7[+0.6,+2.9] +19.3[+17.2,+21.2]
+Qwen NCA-style −35.3[−38.1,−32.8] +1.2[−0.1,+2.5] +9.0[+7.6,+10.5]
+KVzap −70.5[−71.7,−69.2] +0.8[−0.6,+2.1] +14.2[+12.4,+15.9]
+DMC-style −35.4[−37.5,−33.3] +1.0[−0.3,+2.3] +6.2[+4.7,+7.8]
+Llama NCA-style −41.1[−42.7,−39.5] +0.1[−1.4,+1.6] +5.3[+4.0,+6.6]
+KVzap −65.4[−66.3,−64.4] +2.8[+1.2,+4.4] +21.7[+19.4,+24.0]
+Table 26: Our cuts against the three controls of Table 1: change of KL, and differences in task score and
+short-factrecallinpoints,with95%intervals.
+Ourcutsagainst Qwen Llama
+equal-lengthruns −6.0[−8.0,−3.9] −7.1[−9.1,−5.0]
+GraceKV-stylecuts −8.2[−10.3,−6.1] −6.5[−8.6,−4.2]
+DMC-stylecuts −6.2[−8.0,−4.5] +0.5[−1.2,+2.3]
+secondtrainingseed −4.5[−6.1,−2.8] −0.9[−2.8,+1.0]
+Table27: Thecutsalone: changeofKL(%)with95%intervalswhentheexacttokens(chosenbyourscorer)
+andthenumberofrunsineveryheadstaythesameandonlythecutsmove.
+Thepredictordoesnotknowthebudget. Theshiftc,sharedbyallheadsandfoundbybisection,calibratesitso
+thattheexpectednumberofrunsequalsB. Wetrainthepredictorfor500stepswithDMC’sGumbel-sigmoid
+relaxationandcompressionloss. Thetemperatureis1insteadof0.1,becausewithafrozenmodeltheoriginal
+valuegivesvanishinggradients.
+F.3 Mainresults
+Againstthecontrols. Themaintestanditspassruleweremadeforthisversionofourmethod. Therule
+askedforatleast10%lowerKLandhighershort-factrecall,bothsignificant,andatmost2pointsoflossin
+thetaskscore,onbothmodels. Itwasmetagainstallthreecontrols(Table26): KLis35–71%lowerand
+short-factrecall5–22pointshigher. TheKLofourcutsisalsolowerat16Kto128Ktokensandat4×and
+16×,by27–93%.
+Thecutsalone. Withthesameexacttokens,ourcutslowerKLby6–8%againstequal-lengthrunsand
+againsttheruleofGraceKVonbothmodels(Table27);therulewasmet. GraceKV-stylecutsfollowthe
+contentaswell,bythecurvatureofhiddenstatesandbysurprisal,yettheydonobetterthanequal-length
+runs. Whathelpsistocomparethekeysandvaluesthatamergewouldmix. DMC-stylecutsareharderto
+beat;theycomefromthesameboundarypredictorthatsuppliespinourconflict. OurcutswinonQwenwith
+bothtrainingseedsandarelevelonLlama. Theruleaskedforawinonbothmodelsandwasnotmet.
+Fixedrunswithourscorer. At8Ktokens,runsof32comeclosetoourcutsiftheyhaveourscorer,too:
+theKLofourcutsis10.1%loweronQwen[7.1,14.0]but5.1%higheronLlama[3.0,7.4],sotherule,which
+askedforlowerKLonboth,wasnotmet. Inlongertextsthefixedrunsfallbehind. TheKLofourcutsis
+17.6%lowerthantheirsat64Ktokens[13.7,21.0]and41.9%lowerat128K[40.3,43.6],bothonLlama.
+43
+
+--- PAGE 44 ---
+Cachememoryperblockof64tokens(36layers,bf16)
+exactcache 9.44MB
+any8×merginglayout(entriesandbiases) 1.19MB
+Parameters
+scorer(ofwhichKVzap) 119M(76M)
+merger(everymerginglayout) 23.6M
+Timeperblockinms,PyTorchreference/fusedkernel
+scorer 47.9/3.1
+conflictgroupsandchoiceofexacttokens 24.6/1.1
+read-weightedmerger 1.7/0.48
+wholecompressionstepwithgroups 74.2/4.7
+pair-conflictcutsandchoiceofexacttokens 18.3/0.83
+wholecompressionstepwithcuts 92.8/4.4
+DMC-stylecuts(forcomparison) 6.7/–
+themodelitself,fullcache(4K/8Kcontext) 6.8/8.6
+Streamingrunofthereference,sper1Ktokens(median)
+fullcache/KVzap 1.6/1.7
+DMC-style/NCA-style/pair-conflictcuts 4.7/4.7/8.5
+Table28: CostforQwen3-8BononeA100-80GB.ThetimesofthestreamingruncomefromtheHotpotQA
+examplesofTable1onsharedGPUsandusethereference,notthekernels. Thereferenceofthemergerwas
+madefasterbetweenthemeasurementsforcuts(26.6ms)andforgroups;thereferencetimeofthewhole
+stepwithgroupsisthesumofitsparts.
+G Cost
+At 8× every merging layout stores 12.6% of the exact cache, and a new token attends to 4+128+T/8
+entries instead of T tokens. Table 28 lists memory, parameters and time. Groups and cuts need the same
+memoryandthesameparameters,andwithfusedkernelsalsoaboutthesametime.
+Training. Noweightofthelanguagemodelistrained. Foronemodel,theboundarypredictor,themerger
+fromwhichalllayoutsstart,thescorerandthefinalmergerseeabout2,2,6and1.6milliontokens. The
+groupsdonotneedtheboundarypredictor. WiththereferencecodeononeA100,partlysharedwithother
+jobs,thistook10hoursforQwen3-8Band7hoursforLlama-3.1-8B.Thescorerstartsfromthereleased
+KVzapscorer,whoseowntrainingisnotincluded.
+Allexperiments. Everythinginthispaper,includingthedevelopmentroundsandtheroundsthatfailed,
+tookabout1,600hoursonA100-80GBcards(estimatedfromourlogs;between1,400and1,800).
+Kernels. ThekernelsarewritteninTritonandprocessallheadsofablocktogether,withoutsynchronising
+withthehost. Onekernelperheadbuildstheconflictweightsandtheirtwo-dimensionalprefixsumindouble
+precision,fromwhichthegainofanycutfollowsinconstanttime;asecondonerunsthegreedycuts. The
+shiftcisfoundbyasectionsearchwith64candidatesatatime. Aftertwoglobaltop-k selections,themerger
+passesonceoverthetokensofahead. Entriesgotoonepackedarraywithanoffsetperhead,sounevenheads
+neednopadding. Forthescorer,onekernelperheadrecomputestheattentioninthewindowandreducesit
+tothefeatures,andthenetworksofalllayersrunasbatchedproducts. Forthegroups,onekernelperhead
+computestheconflictofallpairsoftokens. Asecondonejoinsthetwogroupswiththesmallestconflict,
+againandagainuntiloneisleft,andatop-k overthejoinsofallheadspicksthosethatarecarriedout. The
+44
+
+--- PAGE 45 ---
+tokensarethenlistedgroupbygroup,andthemergerpassesoverthemonce,withthescoresinitslogitsand
+itsbias.
+Agreementwiththereference. Forthegroups,thekernelsreturnexactlythegroupsandexacttokensof
+thereferenceineveryheadof5realblockspermodel;mergedentriesagreetoarelativeerrorbelow10−6.
+Insidethestreamingevaluationon32testexamplespermodel,67of1,614,208headshadothergroups,no
+exacttokendiffered,andthemeanKLchangedby−0.3%(Qwen)and+4.4%(Llama). OnLlama,asingle
+positionofoneexamplecausesmostofthischange(+0.6%withouttheexample);randomrelativeerrorsof
+10−6 intheentriesofthereferencedidthesametoitinthreeoffourtrials. Forthecuts,on8realblocksper
+model(5forthescorer)thekernelsreturnexactlythecutsandexacttokensofthereference, andmerged
+entriesagreetoarelativeerrorbelow10−6. Insidethestreamingevaluationofthecutson32testexamples,5
+of824,352headshadothercutsand6of3,295,232exacttokensdiffered,allthroughroundingatnearties,
+andthemeanKLchangedby+0.24%(Qwen)and+0.10%(Llama). Runningthescorer’snetworksinTF32
+as well would take 2.6 instead of 4.4 ms. It missed the bound of +3% in KL that we had set beforehand
+(+0.3%[−2.6,+3.3]onQwen),sowedonotuseit.
+H Protocol, all pass rules and negative results
+Protocol. Everyroundwaswrittendownbeforeanyofitsresultsexisted: themethods,thedata,thepass
+ruleandthehashesofthescripts. Developmentroundsuseddevelopmentdataonly. Aconfirmationwas
+judgedexactlyoncebythescriptwrittenbeforehandandreportedasitcameout. Tables29and30listthe
+roundsonthegroups. Theroundsbeforethem(R23toR54),whichdevelopedandtestedourscorerandthe
+pair-conflictcutsofAppendixF,arelistedinTables38and39attheendofAppendixI.
+Rulesthatwelifted. Threetimesaruletoldustostop,andwewenton. (1)R23wastoendthedevelopment
+ofourmethodifitsmaincomparisonfailed. Itfailed,by0.02pointsonthetaskscore. Wewentonandhave
+treateditsexamplesasdevelopmentdatasincethen. (2)R32allowednonewvariantbeforethesubmission
+deadlineifitfailedagainstKVzap. ItfailedonQwen. Afterthat,andafterwehadseenhowmuchaperfect
+scorercouldgain(R33),butbeforeanyresultofR35wasread,weliftedthisrule. Ourscorerandthecuts
+withf = 1 werethendevelopedondevelopmentdata. (3)R53allowednosecondvariantofitsconflictifthe
+2
+firstonemisseditsmargin. Itdid,andwestillusedthesameconflictforgroups(R55toR57). Theverdicts
+ofthethreeroundsstandastheyare.
+First and second use of the test data. The data of R37 to R50 had not been used when the cuts were
+fixed. AfterR37,theexamplesofthemaintestwereusedagain: alloftheminR38,andafixedsubsetof
+420inR40,R41,R43,R45(exceptfortheretrievaltest)andR47. R50reusesthe32examplesat128K,and
+R54thoseofR37,R39andR45. Theseroundsareablationsandfurtherchecksofamethodthatnolonger
+changed. Thegroupscamelater: theyweredevelopedondevelopmentdata,butaftertheresultsofR37to
+R50wereknown. R58toR60,R65,R68,R70,R71,R73,R74,R76,R79,R80andR81testthemonthe
+examplesoftheserounds,R79alsoonthequestionsofR63,R84andR85onlyonthosequestions,andR71
+andR72usethe32textsofR67oncemore,sothisevidenceisweakerthanthatfromafirstuseofthedata.
+ThisiswhyweaddedR63,forwhichwedrewnewquestionsafterthegroups,theirscorerandtheirmergers
+werefinal. R67,R78,R79,R82andR83usenewtextsaswell.
+Negative results. Overlapping runs (R34, cuts): letting a run also read the lasthalf of the run before it
+raises KL by 24% and lowers short-fact recall by 10 points. Moving budget between blocks by demand
+changes KL by −1.1 to +0.6% in four variants, none significant (R35). Fixed budgets per layer, which
+45
+
+--- PAGE 46 ---
+Round Type Question Result
+R55, development CutsbytheconflictofR53withmoreexacttokens;offline R55stoppedbeforeanyresult;R56:groups
+R56 comparisonofwaystoformgroupsandtomergethem andtheirmergergoontoR57
+R57 development Groups,andcutsbythesameconflict,withpredictedreadsin bothgo;groupsfirst
+conflictandmerger(AppendixD)
+R58 confirmation Groupsagainstourcuts(8Kand32Ktokens),thethreecon- allfourcomparisons:met
+trols(Table1),andDMC-stylecutswithourscorerandmerger
+(Table2)
+All820examples: groupsagainstcutsbythesameconflict; KL−17.5and−13.8%: met;−26.6and
+againstDMC-stylecutswithourscorerandthemergerofour −30.6%:met
+cuts
+R59 confirmation Groupsagainstgroupsbykeydistance(Table2) KL−15.1and−17.2%:met
+Groupsagainstourcuts:secondtrainingseed;16× KLloweronbothmodels;marginonthe
+taskscoremissedonLlamaby0.2and0.1
+points:bothnotmet
+R60 confirmation Groupsagainstrunsof32withourscorerandmerger(Table2) KL−25.9and−15.5%:met
+Groupsagainstourcutsat64Ktokens(Llama) KL−12.0%:met
+Groupsagainstourcutsat4×(Qwen) KL−40.4%:met
+Groupsagainstourcutsat128Ktokens(Llama) KL+35.4%:notmet
+Groupswiththeread-weightedmergeragainstthesamegroups KL−5.3and−23.3%:met
+withthesimplermerger
+R63 confirmation Newquestions(Table10): groupsagainstDMC-stylecuts, allrulesmet
+groupsbykeydistanceandrunsof32,allwithourscorerand
+merger
+Thesamequestions:groupsagainstourpair-conflictcuts KL −25.1 and −34.6%, but a loss of 2
+pointsinrecallnotexcludedonQwen:not
+met
+Thesamequestions: groupsagainsttheDMC-style, NCA- KL−51to−79%, butalossof2points
+styleandKVzapcontrols in the task score not excluded on Llama
+(NCA-style):notmet
+R64, exploratory Whythegroupsloseat128Ktokens(AppendixE.2) mainlythefactorρρ intheconflict
+i j
+R66
+R65 confirmation Secondtrainingseedonbothsides:groupsagainstDMC-style KL−11.5to−19.0%:met
+cutsandgroupsbykeydistance,allwithourscorerandthe
+read-weightedmerger(AppendixD.5)
+R67 confirmation Groupswithoutthisfactoragainstourcuts,32newtextsof KL−13.3%:met
+128Ktokens(Llama)
+R68 confirmation Groupswithandwithoutthepredictedreadsintheconflict, KL−18.9and−14.4%withthem:met
+8Ktokens(AppendixD.4)
+R70 confirmation Everylayoutwithourscorerandtheread-weightedmergerat KL−14.4to−26.0%:met;taskscore1.8
+32Ktokens: groupsagainstDMC-stylecuts,groupsbykey pointslowerthanwithDMC-stylecutson
+distanceandrunsof32(AppendixE) Qwen
+Table29: Roundsonthegroups. “Met”and“notmet”refertothepassrulethatwasfixedbeforetheround.
+46
+
+--- PAGE 47 ---
+Round Type Question Result
+R71 confirmation Themergerwithandwithoutthescores,allelseequal;without KL−7.6and−24.2%:met
+arule:thekeysaveragedbeforeoraftertherotaryembedding
+(Table12)
+Every layout with our scorer and merger at 128K tokens KL−13.4,−19.7and−43.8%:met
+(Llama): groupswithoutthepredictedreadsagainstDMC-
+style cuts, groups by key distance and runs of 32 (Ap-
+pendixE.2)
+Thesamethreelayoutsat16×,everymergertrainedatthis KL−16.6to−2.2%: met,exceptagainst
+rate(Table23) DMC-stylecuts:notmet
+R72 development Ourscorertrainedontextsofupto32Ktokens(AppendixE.2) KLat128Ktokens+85%:notadopted
+OurgroupswithoutthepredictedreadsagainsttheDMC-style KL−65.3to−56.5%:met
+andtheNCA-stylecontrolonthe32textsofR67(seconduse);
+thelasttwotextswerecomputedafterinterimnumbersofthe
+otherswereknown;KVzapwasnotrun
+R73 confirmation Athirdmodel,Qwen3-4B,withascorertrainedfromrandom KL−49.1to−12.8%:met
+weights:groupsagainstthethreelayoutsandtheDMC-style
+control(AppendixD.6)
+R74 reference CentroidKV-stylemergingafterthewholeprompthasbeen norule
+read,ourport(AppendixC.4)
+R75 development Partsoftheconflictandshareofexacttokens,200development norule
+examplespermodel(Table13)
+R76 confirmation Everyqueryheadreadsonlyits64or256bestentries:groups KL−25.5to−3.6%:met;controlsmet
+againstthethreelayouts,andagainsttheDMC-styleandNCA-
+stylecontrols(AppendixD.7)
+R77 development Aweightofthepredictedreadsthatfallswiththepositionin KLat128Ktokens+15and+22%: not
+thetext(AppendixE.2) adopted
+R78 confirmation 48newtextsof64Ktokens,Llama:groupsagainstthethree KL−86.1to−7.6%: 6of7met;against
+layouts,ourcutsandthethreecontrols(Table19) DMC-stylecuts+14.5%:notmet
+16Ktokens, textsofR58, bothmodels: groupsagainstthe KL−27.5to−17.5%:met
+threelayoutswithourscorerandmerger
+R79 confirmation Thesquarerootofρρ intheconflict:againstgroupsbykey KL−15.3and−15.6%:met
+i j
+distanceat8Ktokens
+Thesameat128Ktokens(32newtexts,Llama):againstseven met against six; DMC-style cuts
+otherlayouts,andatmost5%abovenoweight(Table19) −2.9% [−5.9,+0.3], no weight +3.8%
+[+0.8,+6.9]:notmet,notadopted
+Thesameat64Ktokens(48newtexts, Llama)againstthe KL−86.8to−12.0%:6of7met;against
+sevenlayouts DMC-stylecuts+9.0%:notmet
+ThesameonthenewquestionsofR63:againstgroupsbykey KL−18.5and−16.5%:met
+distance
+R80 confirmation 4×onLlamaagainstthethreecontrolsandourcuts KL−91.7to−51.0%:met
+4×onbothmodelsagainstthethreelayoutswithourscorer KL−39.7to−23.9%:met
+andmerger(Table22)
+R81 confirmation Thesquarerootateverylengthandrateastheonlyrule;it stopped,notadopted
+neededR79at128Ktokenstobemet
+R82 confirmation 17furthertasksofLongBench:lowermeanKLthanthethree KL−79.5to−19.8%:met
+layoutsandthethreecontrols(AppendixD.3)
+R83 confirmation 16×, 1,400 new recall questions per model: higher recall 5of6met
+thaneachofthethreelayouts,onretrievalandonshortfacts
+(Table24)
+R84 confirmation Halfoftheentries: oursat16×againstthethreecontrolsat bothmet
+8×onthenewquestionsofR63;higherrecallofshortfacts,
+atmost2pointslessonretrieval(Table25)
+R85 confirmation Thesameatthelowerrate:oursat8×againstthethreecon- shortfacts: met;retrieval: metonLlama,
+trolsat4×onthenewquestionsofR63;atmost1pointless notmetonQwen
+onshortfactsand2pointsonretrieval
+R86 diagnosis Where the KL on PassageCount comes from, the one task norule
+ofR82onwhichoursisnotthelowest;thesameexamples
+(AppendixD.3)
+Table30: Roundsonthegroups,continued;notationasinTable29.
+47
+
+--- PAGE 48 ---
+Exact KL Agree Score Short RULER
+Qwen3-8B
+ourcuts 60 36.7 57.7 32.6 98.8 85.1
+ourcuts,f=3 78 37.2 56.8 32.8 98.9 83.6
+4
+ourcuts,KVzap’sscores 61 46.6 54.4 32.1 92.5 –
+runsof32,ourscorer 75 40.8 55.2 32.1 98.6 83.0
+Llama-3.1-8B
+ourcuts 59 28.9 59.0 36.6 99.4 81.2
+ourcuts,f=3 78 26.7 60.3 36.8 99.4 82.9
+4
+ourcuts,KVzap’sscores 57 34.4 55.7 36.8 97.2 –
+runsof32,ourscorer 75 27.5 59.4 36.6 99.3 82.5
+Table 31: Our cuts on the 820 examples of the main test and the 240 of the retrieval test. Compare with
+Table1. Exact: %oftheentriesthataresingletokens.
+would allow layer-parallel compression, cost little with KVzap’s scores (KL +0.5%) but more with ours
+(+3.5%,taskscore−2.4points). Factsthatafixedbordersplitsdonotlosemoreaccuracythanothersunder
+theNCA-stylelayout(R34),sowemakenoclaimaboutthismechanism. UnequalsharesinR38: ourcuts
+loweredKLby18.9%onbothmodelsagainstrunsof16tokensandby8.8and2.9%againstrunsof32,but
+thesharesofexactentrieswere59–60against50%and78against75%. R41repeatsthetestatequalexact
+tokensandfinds6–8%.
+Execution. Workers claimed examples through a shared directory, so each was computed once. After
+a driver error or lack of memory they were restarted with the same code, and unfinished examples were
+computedagain. Ononemachineaprocessoutsideourcontrolstartedcopiesofthreeofourscripts. Wekept
+theiroutput(7, 88and62examplesinR38, R41andR43), sincecode, inputsandfull-modeloutputsare
+identical;leavingoutthe62exampleschangesnoKLdifferencebymorethan0.3points. DuringR58we
+replacedourevaluationprogrambyafasteronethatcomputesthesameformulas. Thegroupshadbeenrun
+withtheoldprogram,butmostofthelayoutsthatsharetheirmergerwiththenewone,soweranthegroups
+oncemorewiththenewprogramonthe420and240examplesofthesecomparisons. TheirKLchangedby
++0.2%[−0.9,+1.4](Qwen)and+0.6%[−1.1,+2.2](Llama)onthemaintestandby+0.1and−1.1%on
+theretrievaltest,andnoverdictdependsonwhichrowsareused. AlllayoutsofTable10withourscorer
+wererunwiththenewprogram. Most128Kexamplesranunderawrapperthatstoresfinishedmethodsand
+restartsworkers;onashortenedexampleitchangednovalue.
+I More results for the pair-conflict cuts
+ThissectioncompletesAppendixF,whichdefinesthepair-conflictcutsandgivestheirmainresults. Every-
+thingherewasrunbeforewedevelopedthegroups,mostofitonthemaintestwhenitwasnew. “Ourcuts”,
+“ourlayout”and“ourmethod”alwaysmeanthesecuts.
+I.1 Levelsat8×
+Table31givesthelevelsbehindthecomparisonsofAppendixF.Ontheretrievaltest,therecallofourcutsis
+2.7to14.8pointshigherthanthatofeachcontrolofTable1,andtheruleforthistestwasmet. Runsof32
+withourscorerkeepmoretokensexactlythanourcuts. Withf = 3 theKLofourcutsislowerthantheirson
+4
+48
+
+--- PAGE 49 ---
+Qwen3-8B Llama-3.1-8B
+Exacttokens KL(%) Score Short KL(%) Score Short
+none −21.2[−24.5,−18.2] +0.5 +7.8* −10.8[−13.5,−7.7] −0.4 +3.7*
+KVzap’schoice −11.6[−15.5,−8.1] −0.1 +2.9* −0.3[−3.5,+3.2] +0.7 −0.5
+Table32: Anearlierroundonotherdata: ourcutsagainstDMC-stylecutswiththesamenumberofruns.
+Change of KL with 95% intervals, and differences in task score and short-fact recall in points (* interval
+excludeszero). WithKVzap’sscores,eachlayoutpicksitsowntokens.
+Qwen3-8B Llama-3.1-8B
+Layout Scorer Exact KL Short Exact KL Short
+runsof16 KVzap 50.6 62.9 82.7 50.4 55.5 82.9
+ourcuts KVzap 61.9 48.0 94.6 56.7 38.1 97.3
+runsof16 ours 50.2 46.2 97.8 50.4 36.1 98.4
+ourcuts ours 60.6 36.5 98.8 59.2 29.3 99.4
+Table33: Twoscorerscrossedwithtwolayoutsonthesame420examplespermodel. Everylayoutspends
+halfofitsbudgetonexacttokens. Exact: shareofentriesthataresingletokens(%). Itishigherwithourcuts,
+becausesomeoftheirrunsconsistofonetoken.
+bothmodels,by8.8%[7.3,10.5]and2.9%[1.6,4.2]. Wekeptf = 1,whichhadbeenfixedondevelopment
+2
+databeforethemaintest.
+I.2 Thecutsalone,scorerandlayout
+Thecutsalone. Inthecomparisonatequalexacttokens(Table27),theexactshareofbothlayoutsagrees
+to0.1points. Thetaskscoreofourcutsis0.3–0.7pointshigheronQwen(notsignificant)and0.9–2.0points
+higheronLlama,significantlyagainsttheGraceKV-styleandtheDMC-stylecuts;short-factrecallislevel.
+TheKLofequal-lengthrunsis2.4%lowerthanthatofGraceKV-stylecutsonQwen[0.7,3.9]andlevelwith
+itonLlama(+0.7%[−0.9,+2.4]). ThesecondtrainingseedchangestheKLofourcutsbyonly−0.3and
+−0.5%. AnearlierroundcomparedourcutsandDMC-stylecutswithoutexacttokensandwithKVzap’s
+choiceofthem(Table32).
+Scorerandlayoutcrossed. InTable33,ourlayoutlowersKLby24and31%withKVzap’sscoresand
+by21and19%withours(QwenandLlama). Ourscorerlowersitby27and35%onfixedrunsandby24
+and23%onourcuts. Short-factrecallalsorisesineverycase: withourlayoutby12and14pointsunder
+KVzap’sscoresandby0.9pointsonbothmodelsunderours. Theruleaskedforalleffectstobesignificant
+onbothmodelsandwasmet. Thelayoutsholdthesamenumberofentriesbutnotofexacttokens,sothis
+comparisonmeasureswholelayouts;Table27measuresthecutsalone. Eachparthelpslesswhentheotheris
+good,becausebothpreventthesamedamage: agoodscorertakesthemost-readtokensoutoftheruns,anda
+pairoftokensisharmlessifoneofthemishardlyread.
+The factor p is needed. Without it (p=1 in Eq. 18) KL is higher (Table 34); ours is lower by 15.4%
+[12.9,18.2]onQwenand15.7%[12.7,18.7]onLlama. Theruleforthiscomparisonwasmet. Wecouldnot
+showthatbothdistancesareneeded: δKδV hasthebestKLondevelopmentdata,butitsleadoverδK +δV
+(−4.3%)isnotsignificant.
+49
+
+--- PAGE 50 ---
+Qwen3-8B Llama-3.1-8B
+Variant Exact KL Score Exact KL Score
+ourcuts 60.6 36.5 34.5 59.2 29.3 39.8
+ourcuts,p=1 50.5 43.2 32.8 50.5 34.8 36.9
+ourcuts,f=3 78.1 37.5 34.0 78.3 26.4 39.1
+4
+DMC-stylecuts,ourscorer 74.1 37.8 34.4 72.9 26.7 39.3
+Table34: Variantsthatchoosetheirownnumberofexacttokens(420examplespermodel).
+Predictedreadsinsteadofp. Eq.(3)suggestsanotherweight: howstronglythetwotokenswillberead.
+Wetesteditforcutsondevelopmentdata. Thevariantfirsttakesouttheexacttokensandthenplacesthecuts
+bytheconflictρ ρ δKδV betweentheremainingtokens,whereρ = ez isthereadthatourscorerpredicts.
+i j ij ij
+Withitsownmergerandthesameshareofexactentries,itsKLis4.4%lowerthanoursonQwen[1.2,7.3]
+and 2.0% lower on Llama [−0.6,4.5]; task scores and recall do not differ significantly. We had decided
+beforehandtochangethemethodonlyforagainofatleast6and8%,sowedidnot. Withcuts,predicted
+readscanthustaketheplaceoftheboundarypredictor,butwithlittlegain. Forgroupstheydomore: with
+predictedreads,groupshaveaclearlylowerKLthancuts(§4.3).
+DMC-stylecutswiththeirownnumberofexacttokens. TheDMC-stylecutsleavemoretokensalonein
+arunandsokeep73–74%oftheirentriesexact,againstour59–61%. InthiscomparisonourKLis3.4%
+lower on Qwen [1.4,5.4] and 9.7% higher on Llama [7.1,12.5], with level task scores. Our variant with
+f=3 keepsslightlymoreexacttokensthantheDMC-styleoneandislevelwithit(−0.8%[−4.7,+4.7]and
+4
+−1.2%[−3.5,+1.2]);thislastcheckwasnotplanned. Comparedwithfixedrunsunderourscorer,theKLof
+DMC-stylecutsis9.4%loweronQwen[4.4,15.9]andlevelonLlama(−2.2%[−4.8,+0.3]). AppendixI.3
+repeatsthesecomparisonsat128Ktokens.
+Shareofexacttokens. Withf = 1 ourKLis9.7and7.4%higherthanwithf = 1. Withf = 3 itislevel
+4 2 4
+onQwen(+2.6%[−1.8,+8.8])and10.0%loweronLlama[7.3,12.6]. Thesenumberscomefromthe420
+examplesofTable34.
+Whatthelayoutlookslike. InthedocumentofFigure5,aheadreceivesbetween1.0and59.9entriesper
+blockonaverage. Runsstartrightafteralinebreakmoreoftenthanelsewhere(9.2against4.7%),butnot
+moreoftenatthestartofawordthaninsideit(4.5against5.2%). Thisdescribesonedocumentandisnota
+testedclaim.
+I.3 Longertexts
+Againstthecontrols. AteverylengththeKLofourcutsislowerthanthatofeachcontrol(Table35). At
+16Kand32Ktokenstherulealsoaskedforataskscorewhoseintervalstaysabove−2points. Thescoreis
+significantlyhigherin5of12comparisonsandneversignificantlylower,butthreeintervalsreachdownto
+−2.3,sotherulewasnotmet. Theruleat64Kand128KaskedforlowerKLthaneachcontrolandwasmet.
+Countedafterwards,KLat64Kislowerin46of48examplesagainsttheDMC-stylecontrolandinall48
+againsttheothertwo;at128Kitislowerinall32examplesagainsteachofthethree.
+Runs have to follow the content. Table 36 compares the layouts when all use our scorer. Fixed runs
+fallbehindasthetextgrows. TheKLofourcutsis5%higherthantheirsat8Ktokens,but6.6%lowerat
+32K[0.5,14.8],17.6%lowerat64K[13.7,21.0]and41.9%lowerat128K[40.3,43.6]. Ontheretrievaltest,
+50
+
+--- PAGE 51 ---
+(a) one 64-token block of a test document: merged runs (blue, alternating), cuts (|), exact tokens (orange) …
+three
+species
+:\n\n Pass age _ 1 0 :\nOnly Fools and Horses \nOnly Fools and Horses isa
+British televisi
+sitco
+m created
+and
+written
+by John
+layer 9, head 5 (5 entries)
+layer 15, head 3 (11 entries)
+layer 29, head 0 (10 entries)
+Sulliva . n Seven series were origina b l … roadc o as n t B B C One intheUnited Kingdo f m ro m _ 1 9 8 1 to_ 1 9 9 1 , with sixteen spor adic Christ mas
+layer 9, head 5
+layer 15, head 3
+layer 29, head 0
+(b) entries per block for every head of the model, mean over 121 blocks (budget: 8 on average)
+head 0
+50
+25
+head 7
+0 5 10 15 20 25 30 35
+layer
+Figure5: Areallayoutofourcuts(HotpotQAdocument,Qwen3-8B,8×). (a)Oneblockasthreeheadsstore
+it. Allthreecutwherethenewpassagebegins(“Passage10:” /“OnlyFoolsandHorses”),buttheyreceive
+differentnumbersofentriesandkeepdifferenttokens. (b)Entriesperblockforall288heads. Someheads
+keepalmosteverytoken,manyonlyoneortwoentries;thebudgetfixesthemeanat8.
+Qwen3-8B Llama-3.1-8B
+Textlength DMC NCA KVzap DMC NCA KVzap
+8K −39 −35 −71 −35 −41 −65
+16K −42 −39 −74 −38 −38 −71
+32K −34 −27 −71 −34 −28 −72
+64K −33 −59 −87
+128K −48 −59 −93
+Table 35: Change of KL (%) of our cuts against the DMC-style, NCA-style and KVzap controls by text
+length. Allintervalsexcludezero. Scorerandmergersweretrainedonatmost4Ktokens.
+whichhasthetasktypesofthelongertexts,itwasnotlowerat5–8Ktokenseither(Table31),sothetypeof
+taskdoesnotexplainthechange. DMC-stylecuts,whichfollowthecontentaswell,lowerKLby40.5%at
+128K[39.2,41.9],althoughtheyandthefixedrunskeepaboutthesameshareofexacttokens(73and75%).
+Wedidnotpredictthis,anditrestson32examplesofonemodel.
+AgainstDMC-stylecutsat128Ktokens. Weaddedthiscomparisonafterwehadseentheotherresults
+onthesame32examples, withapassruleofitsown(R50), whichaskedforlowerKLofourlayoutand
+wasmet. OurKLis2.4%lower[0.4,4.0]andourrecall8.1pointshigher[1.1,16.4];at8KourKLwas9.7%
+higher. TheleadinKLissmallanddependsonthetasks. OurKLislowerin25of32examplesbut3.6%
+higheronHotpotQA,andifanyoneoftheotherthreetasksisleftout,theintervalincludeszero.
+At32Ktokensonbothmodels (83exampleseach)theKLofourcutsis3.6%[0.5,7.5](Qwen)and6.6%
+[0.5,14.8](Llama)lowerthanthatoffixedruns;therulewasmet. ForDMC-stylecutsthedifferencesare
+−2.0%[−4.7,+0.4]and−7.9%[−17.0,+9.1],sotheirrulewasnotmet. OurcutsandDMC-stylecutsare
+51
+
+--- PAGE 52 ---
+8K 32K 64K 128K
+ourcutsvs.fixedruns +5.1* −6.6* −17.6* −41.9*
+DMC-stylecutsvs.fixedruns −2.2 −7.9 – −40.5*
+ourcutsvs.DMC-stylecuts +9.7* +1.4 – −2.4*
+Table36: ChangeofKL(%)onLlamabytextlengthwheneverylayoutusesourscorer: negativemeans
+thatthefirstlayoutisbetter,*thattheintervalexcludeszero. FixedrunsarethoseoftheNCA-stylelayout.
+DMC-stylecutswerenotrunat64K.
+Qwen3-8B Llama-3.1-8B
+all k=256 k=64 all k=256 k=64
+Ourcuts 17.4/98.8 17.8/98.8 19.5/98.8 25.9/99.4 26.6/99.5 31.3/99.4
+DMC-style 32.5/79.5 32.9/80.5 33.2/82.2 32.6/93.2 31.5/93.8 33.0/93.4
+NCA-style 32.9/89.7 32.4/90.6 33.4/91.6 42.2/94.1 42.6/94.6 44.0/94.7
+Table 37: KL×103 / short-fact recall (%) when each query head reads all entries or only its top k (270
+examplespermodel).
+level(−1.7%[−6.2,+1.7]and+1.4%[−10.2,+9.8]).
+I.4 Otherrates
+At4×onQwen,theKLofourcutsis36–70%lowerthanthatofthethreecontrolsandtheirtaskscoresare
+1–2pointshigher(Table21). Allmethodsrecall96–99.5%oftheshortfacts. Theruleaskedforsignificantly
+higherrecall,whichleavesnoroomhere: thedifferencestotheNCA-stylelayoutandKVzapare+0.3and
++0.4points. Therulewasthereforenotmetatthisrate. At16×itwasmetonbothmodels. KLis31,39and
+62%(Qwen)and29,34and52%(Llama)lowerthanfortheDMC-style,NCA-styleandKVzapcontrols.
+Recallis91.8%onQwenagainst28–37%,and95.7%onLlamaagainst27–53%.
+I.5 Readingonlythetopentries
+Compressed sparse attention adds a second stage in which a query reads only some of the entries. Here
+we show our cuts; Appendix D.7 has the same test for the groups. We simulate an ideal one: each query
+headreadsthek entrieswiththehighesttrueattentionscores,whilethetextisreadandwhiletheanswer
+isgenerated(Table37;HotpotQAandshortfacts). OurKLislowerandourrecallhigherinsevenofeight
+comparisons. TheexceptionistheDMC-stylecontrolonLlamaatk = 64(KL−5.1%[−12.6,+3.6],recall
++6.0). Therulerequiredalleightandwasnotmet. With64entriesourKLrisesby12and21%,thatofthe
+controlsbyatmost4%,soaverysmallk takesawaypartofouradvantage.
+I.6 Mergingordroppingtherest
+Withourcutsinsteadofdroppingthetokensthatarenotkept(AppendixC.6),KLis59%(Qwen)and56%
+(Llama) lower, short-fact recall 2.6 and 2.0 points higher, and the task score 0.6 (not significant) and 3.6
+points higher. Recall on the retrieval test is 2.9 points higher on Qwen [0.9,5.0] but 1.9 points lower on
+Llama[−3.7,+0.0],wheredroppingreadsthecommonwordsbetter. Ourruleallowedatmost2pointsof
+loss,includingtheinterval,andwasthereforenotmet.
+52
+
+--- PAGE 53 ---
+Round Type Question Result
+R23 confirmation OurcutswithoutexacttokensagainstDMC-stylecuts(Qwen3- KLandshortfactsbetterthanwithDMC-
+8Bwithtwoseeds,Qwen3-1.7B,Llama)andagainstKVzap stylecutsinallfourruns; marginonthe
+taskscoremissedby0.02points(Qwen3-
+8B,firstseed)and1.5(Llama): notmet.
+KVzap:notmet
+— rulechange WewentonalthoughR23toldustostop seeAppendixH
+R24b development Is the product δKδV needed, or does a sum or one factor notshown
+suffice?
+R25 development Mergertrainedwithaconflictterm termhasnoeffect:notmet;retrainingthe
+mergerlowersKLby30%foreverylayout
+andiskept
+R26, development Correctionatreadtime;entriesthatstorefirst-ordermoments bothstopped
+R27
+R28 confirmation OurcutsagainstDMC-stylecutswithretrainedmergers,six KL−13.8%andshortfacts+8.1overall
+models models;conditiononagreementpermodel
+notmet
+R29 development Exacttokensinsideourcuts,mergernottrainedagain KL−6.8%atbest,−8%required:notmet
+R30 confirmation Two tests in which no single token is important, our cuts firstmet,secondnotmet
+againstKVzap:whohassignedaform;whichofmanyvotes
+isthemostfrequent
+R31 development ExacttokenschosenbyKVzap’sscores,nowwithamergerof KL−10.1%:met
+theirown(runinspiteofR29)
+R32 confirmation ThesameagainstDMC-styleandKVzap;nexttotheseexact DMC-style: met; KVzap: not met on
+tokens,ourcutsagainstDMC-stylecuts Qwen;cuts:notmetonLlama
+— rulechange Weliftedourruleagainstnewvariants seeAppendixH
+R33 confirmation ThesameagainsttheNCA-stylelayout met;withanoraclescorerKLwouldfall
+by44%
+R34 confirmation Factssplitbytheborderofafixedrun;thetwotestsofR30 notmet,exceptforthefirsttest
+againsttheNCA-stylelayout
+development Overlappingruns KLhigher:notmet
+R35 development Budgetmovedbetweenblocks;budgetfixedperlayer moved:notmet;fixed: met,butnotwith
+ourscorer(R36)
+R36 development Ourownscorer;sharef ofexacttokens go,f = 1 (cuts)
+2
+Table38: RoundsR23toR36,beforethefinalformofourscorer. “Met”and“notmet”refertothepassrule
+thatwasfixedbeforetheround.
+53
+
+--- PAGE 54 ---
+Round Type Question Result
+R37 confirmation OurcutswithourscoreragainstDMC-style,NCA-styleand met;againstNCA-stylewithourscorernot
+KVzap(Table26) met
+R38 confirmation Ourcutsagainstfixedrunsatanominallyequalexactshare, met,butthesharesturnedoutunequal;re-
+twopairs placedbyR41
+How much KL changes when the text is shifted by a few smallerwithourcutsinonepaironly:not
+tokens,thesametwopairs met
+R39 confirmation 16Kand32Ktokens(Table35) KL lower everywhere; margin on task
+scoresmissedin3of12:notmet
+R40 confirmation 4×,16×andasecondseed(AppendixI.4) 16×andseedmet;4×notmet(noroom
+inrecall)
+R41 confirmation Ourcutsagainstequal-lengthandGraceKV-stylecutsatthe met
+sameexacttokens(Table27);H2O-andSnapKV-style
+R43 confirmation Scorerandlayoutcrossed;Llamaat16×;readingonlythetop firsttwomet;topentriesnotmet(7of8)
+entries
+R45 confirmation RULER-styletasks;factorp;DMC-stylecutswiththeirown firsttwomet;DMC-stylecutsnotmet
+exacttokens
+R46 confirmation 64Kand128KtokensonLlama;KVzip KLloweratbothlengths:met;KVzipwith-
+outapassrule
+R47 confirmation OurcutsagainstDMC-stylecutsatthesameexacttokens,two betteronQwen,levelonLlama:notmet
+seeds(Table27)
+R50 confirmation OurlayoutagainstDMC-stylecutswithourscorer,Llamaat KL−2.4%,recall+8.1points:met
+128Ktokens(Table18)
+R52 exploratory DoestheleastpossibledamagepredicttheKLofalayout hardly;theactualerrorofthemergerdoes
+(AppendixA.5)?
+R53 development Predictedreadsinsteadofpintheconflict KL −4.4 and −2.0%, less than required:
+notmet
+R54 confirmation Ourscorerineverylayoutat32Ktokens; mergingagainst ourcutsbeatfixedruns: met;DMC-style
+droppingtherest(AppendixC.6) cutsdo:notmet;mergingbeatsdropping:
+notmet(recallonLlama)
+Table39: RoundsR37toR54: pair-conflictcutswithourscorer;notationasinTable38.
+54
+
+--- PAGE 55 ---
+I.7 RoundsR23toR54
+Tables 38 and 39 list the rounds in which the pair-conflict cuts and our scorer were developed and tested.
+InR23toR54,“ourcuts”and“ourmethod”arethesecuts. BeforeR23,content-adaptivestrides,learned
+boundaries and quotas per head had added little over DMC-style cuts, which led to the pair-conflict cuts.
+AppendixHdescribestheprotocol.
+55

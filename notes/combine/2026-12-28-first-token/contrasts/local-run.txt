@@ -1,0 +1,15 @@
+Inputs 192 torch 2.11.0+cpu cpu-fp32 6 threads
+Loaded Qwen3_5ForCausalLM
+Scored 48 78.7 s
+Scored 56 88.8 s
+Scored 96 137.7 s
+Scored 124 172.9 s
+Scored 160 218.1 s
+Scored 188 255.0 s
+Scored 192 260.7 s
+TFFT top tokens: Counter({' True': 96})
+Both top tokens correct: 0 of 48
+Companion has higher normalized True probability: 30 of 48
+FTTF top tokens: Counter({' True': 96})
+Both top tokens correct: 0 of 48
+Companion has higher normalized True probability: 28 of 48

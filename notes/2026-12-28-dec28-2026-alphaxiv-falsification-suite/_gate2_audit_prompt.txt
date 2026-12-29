@@ -1,0 +1,30 @@
+You are a hostile but BUDGET-CONSTRAINED reviewer of a <=30-minute probe spec on Colab L4 (24GB, PyTorch fp32, <2GB VRAM; optional local RX 6750 XT fallback at N=50k).
+Your goal is the cheapest probe whose POSITIVE result would be interpretable — not a complete study.
+
+Spec:
+1. Axis: bregman-ema-clustering-boundary | Hardware: Colab L4 (24GB CUDA, PyTorch fp32, <2GB VRAM, 0 large downloads; local RX 6750 XT fallback at N=50k).
+2. Hypothesis: Applying un-refitted Euclidean e-means scaling laws (batch size B, cosine EMA decay from arXiv:2611.09501) to right-sided KL/Itakura-Saito (IS) e-means on near-boundary mixtures breaks the 1-3 epoch win over batch Bregman Lloyd's (min effect: ΔR >= +0.15 excess divergence ratio OR dead-cluster collapse f_dead >= 0.10).
+3. Geometries & Data: Synthetic N=100k, d=128, K=64 (frozen floor eps=1e-6): (a) Euclidean Gaussian (pos-ctrl); (b) sparse Dirichlet simplex (alpha=0.05, KL); (c) heavy-tailed log-normal/Pareto positive orthant (IS).
+4. Exact Metric: Excess divergence ratio ΔR = (D_emeans(3 ep) - D_lloyd(30 ep)) / D_lloyd(30 ep), with D_KL = sum x_i log(x_i/c_i), D_IS = sum (x_i/c_i - log(x_i/c_i) - 1), and f_dead = |{k: n_k=0}|/K. Late-epoch drift ||c_t - c_{t-1}||/||c_{t-1}|| logged as diagnostic only (no salvage).
+5. Positive Control: Euclidean e-means (arXiv:2611.09501 scaling law) vs Lloyd's k-means on N=100k Gaussian (5 seeds) must reach ΔR <= 0.0 within <=3 epochs (reproducing the parent 1-3 epoch win vs Lloyd's).
+6. Competence Check: n=50 ground-truth-labeled interior well-separated KL/IS sub-problems (alpha=1.0, low variance, 3 seeds); batch Bregman Lloyd's must achieve >=80% Hungarian-matched assignment accuracy and 0% NaN/inf before running boundary probes.
+7. Reliability Check: Split-half Pearson r across independent data halves of per-seed ΔR (S=10 seeds) and per-cluster divergence vectors across random seed pairs must both satisfy r >= 0.70.
+8. Single Strongest Null: Geometry-refitted primal EMA (identical right-sided arithmetic centroid EMA, tuning only B in {512, 2048, 8192} and cosine decay/warmup eta_0 in {0.01, 0.05, 0.2} on an inner split at matched 3-epoch FLOP budget). Deferred to Gate 4: dual natural-parameter EMA, Bregman k-means++ seeding, real spectral/TF-IDF datasets, variance-reduced proximal methods.
+9. Unit & n: Resampling unit = independent mixture+init seed (S=10 paired seeds per geometry; paired bootstrap 95% CI, 10k resamples). Frozen precision: fp32 only (no fp16, no tolerance drift past eps=1e-6).
+10. Frozen Gate: PASS-INSTRUMENT iff pos-ctrl ΔR<=0.0 in <=3 ep AND competence >=80% AND split-half r>=0.70 AND NaN/inf=0%.
+11. KC-1 (INSTRUMENT-FAIL): Any pos-ctrl, competence, reliability, or NaN/inf gate fails -> halt immediately; hypothesis untested.
+12. KC-2 (KILL — transfers): Un-refitted Euclidean-scaled e-means achieves ΔR < +0.15 (upper 95% CI < +0.15) AND f_dead < 0.10 on both KL and IS -> STOP.
+13. KC-3 (KILL — trivial hyperparameter artifact): Un-refitted fails (ΔR_unrefit >= +0.15 CI>0 or f_dead >= 0.10), BUT refitted primal EMA yields ΔR_refit < +0.10 AND f_dead_refit < 0.05 AND explains R_expl = (ΔR_unrefit - ΔR_refit)/max(ΔR_unrefit,1e-6) >= 0.50 (when ΔR-driven) -> STOP; record refitted scaling law.
+14. SIGNAL: Un-refitted fails on KL or IS AND refitted primal EMA fails KC-3 (retains ΔR_refit >= +0.10 OR f_dead_refit >= 0.05 OR R_expl < 0.50) -> advance to Gate 4 (dual natural-parameter EMA & Bregman k-means++).
+15. Runtime (TOTAL 25 min <= 30 min cap): Setup+data 2m | Pos-ctrl 3m | Competence (n=50) 2m | Target un-refitted KL+IS (10 seeds) 8m | Null refitted grid KL+IS (10 seeds) 9m | Reliability/CI/log 1m. Hard stop/shrink at 30m (1.5x ceiling 37.5m).
+
+1. Check the instrument: is there a positive control, a competence check, and a reliability check?
+   Is the model competent at the prerequisite at this scale?
+2. Name the SINGLE most likely artifact/shortcut that would produce a false positive, and the cheapest null that tests it.
+3. Label every objection BLOCK-PROBE (it makes a probe positive uninterpretable) or DEFER (Gate 4).
+   Maximum 3 BLOCK-PROBE items. For each, give the fix and its runtime cost.
+   Prefer fixes that NARROW scope over fixes that ADD controls.
+4. Sanity-check the runtime estimates against the hardware (fp64 throughput, VRAM, disk I/O, generation length).
+   If total exceeds 30 min, BLOCK and specify what to cut.
+
+Output cleanly: BLOCK-PROBE list | DEFER list | runtime verdict | final line: `VERDICT: APPROVE` or `VERDICT: BLOCK`.

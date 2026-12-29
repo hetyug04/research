@@ -1,0 +1,159 @@
+{
+  "full246": {
+    "moves_states": {
+      "solved": 181,
+      "unsolved": 56,
+      "saved_pass": 5,
+      "saved_fail": 2,
+      "no_patch": 2
+    },
+    "dgm_states": {
+      "solved": 106,
+      "saved_pass": 46,
+      "unsolved": 18,
+      "no_patch": 49,
+      "saved_fail": 26,
+      "no_report": 1
+    },
+    "harness": {
+      "n": 246,
+      "moves": 181,
+      "dgm": 106,
+      "moves_only": 84,
+      "dgm_only": 9,
+      "net": 75
+    },
+    "keep": {
+      "n": 246,
+      "moves": 186,
+      "dgm": 152,
+      "moves_only": 45,
+      "dgm_only": 11,
+      "net": 34
+    },
+    "neither_interrupted": {
+      "n": 118,
+      "moves": 97,
+      "dgm": 103,
+      "moves_only": 0,
+      "dgm_only": 6,
+      "net": -6
+    },
+    "keep_dgm_empty": {
+      "n": 49,
+      "moves": 34,
+      "dgm": 0,
+      "moves_only": 34,
+      "dgm_only": 0,
+      "net": 34
+    },
+    "keep_dgm_nonempty": {
+      "n": 197,
+      "moves": 152,
+      "dgm": 152,
+      "moves_only": 11,
+      "dgm_only": 11,
+      "net": 0
+    },
+    "keep_both_nonempty": {
+      "n": 195,
+      "moves": 152,
+      "dgm": 151,
+      "moves_only": 11,
+      "dgm_only": 10,
+      "net": 1
+    },
+    "only_early_outcomes_free_net_range": [
+      -47,
+      84
+    ],
+    "dgm_empty_needed_to_tie": [
+      7,
+      34
+    ]
+  },
+  "equal65": {
+    "moves_states": {
+      "solved": 49,
+      "saved_fail": 2,
+      "unsolved": 12,
+      "no_patch": 1,
+      "saved_pass": 1
+    },
+    "dgm_states": {
+      "solved": 27,
+      "unsolved": 8,
+      "saved_pass": 12,
+      "no_patch": 13,
+      "saved_fail": 5
+    },
+    "harness": {
+      "n": 65,
+      "moves": 49,
+      "dgm": 27,
+      "moves_only": 25,
+      "dgm_only": 3,
+      "net": 22
+    },
+    "keep": {
+      "n": 65,
+      "moves": 50,
+      "dgm": 39,
+      "moves_only": 15,
+      "dgm_only": 4,
+      "net": 11
+    },
+    "neither_interrupted": {
+      "n": 32,
+      "moves": 25,
+      "dgm": 25,
+      "moves_only": 1,
+      "dgm_only": 1,
+      "net": 0
+    },
+    "keep_dgm_empty": {
+      "n": 13,
+      "moves": 11,
+      "dgm": 0,
+      "moves_only": 11,
+      "dgm_only": 0,
+      "net": 11
+    },
+    "keep_dgm_nonempty": {
+      "n": 52,
+      "moves": 39,
+      "dgm": 39,
+      "moves_only": 4,
+      "dgm_only": 4,
+      "net": 0
+    },
+    "keep_both_nonempty": {
+      "n": 51,
+      "moves": 39,
+      "dgm": 39,
+      "moves_only": 4,
+      "dgm_only": 4,
+      "net": 0
+    },
+    "only_early_outcomes_free_net_range": [
+      -8,
+      26
+    ],
+    "dgm_empty_needed_to_tie": [
+      6,
+      11
+    ]
+  },
+  "same_65_dgm_patch_presence": {
+    "nonempty_to_nonempty": 47,
+    "empty_to_nonempty": 5,
+    "nonempty_to_empty": 11,
+    "empty_to_empty": 2
+  },
+  "full_batch_state_of_the_13_equal_cap_dgm_empty_tasks": {
+    "saved_pass": 4,
+    "no_patch": 2,
+    "solved": 5,
+    "saved_fail": 2
+  }
+}

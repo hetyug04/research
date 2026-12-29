@@ -1,0 +1,538 @@
+{
+  "model": "Qwen/Qwen2.5-Math-1.5B-Instruct",
+  "gpu": "Tesla T4",
+  "dtype": "torch.float16",
+  "n_eval": 64,
+  "ref": {
+    "gen": {
+      "accuracy": 0.796875,
+      "correct": 51,
+      "total": 64,
+      "closure_rate": 0.9375,
+      "loop_rate": 0.015625,
+      "mean_len": 301.0625,
+      "gen_sec": 82.36005926132202
+    },
+    "tf": {
+      "mean_kl": 0.006090525072067976,
+      "fork_kl": 0.05968761071562767,
+      "fork_kl_p95": 0.27587664127349854,
+      "mean_nll": 0.052706241607666016,
+      "tail_nll": 1.11954927444458,
+      "top1_agree_all": 1.0,
+      "top1_agree_fork": 1.0,
+      "n_tokens": 19268,
+      "n_fork_tokens": 1927
+    }
+  },
+  "results": {
+    "int3": {
+      "rtn": {
+        "gen": {
+          "accuracy": 0.6875,
+          "correct": 44,
+          "total": 64,
+          "closure_rate": 0.90625,
+          "loop_rate": 0.015625,
+          "mean_len": 307.046875,
+          "gen_sec": 87.41187715530396
+        },
+        "tf": {
+          "mean_kl": 0.1359967291355133,
+          "fork_kl": 0.9269046783447266,
+          "fork_kl_p95": 4.579953670501709,
+          "mean_nll": 0.19295932352542877,
+          "tail_nll": 3.223109722137451,
+          "top1_agree_all": 0.9438965916633606,
+          "top1_agree_fork": 0.5879605412483215,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.049439585704176434,
+          "rel_act_mse": 0.014876220870479875,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 46.21751618385315
+      },
+      "mse": {
+        "gen": {
+          "accuracy": 0.71875,
+          "correct": 46,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.015625,
+          "mean_len": 307.359375,
+          "gen_sec": 86.21497583389282
+        },
+        "tf": {
+          "mean_kl": 0.12728150188922882,
+          "fork_kl": 0.8784050941467285,
+          "fork_kl_p95": 4.497157573699951,
+          "mean_nll": 0.18530869483947754,
+          "tail_nll": 3.1107375621795654,
+          "top1_agree_all": 0.9454017281532288,
+          "top1_agree_fork": 0.587441623210907,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.03627556071921761,
+          "rel_act_mse": 0.012824664972181644,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 53.57285118103027
+      },
+      "diag_fisher": {
+        "gen": {
+          "accuracy": 0.8125,
+          "correct": 52,
+          "total": 64,
+          "closure_rate": 0.953125,
+          "loop_rate": 0.0,
+          "mean_len": 302.046875,
+          "gen_sec": 86.42058277130127
+        },
+        "tf": {
+          "mean_kl": 0.08092715591192245,
+          "fork_kl": 0.6046195030212402,
+          "fork_kl_p95": 3.117671251296997,
+          "mean_nll": 0.1336333453655243,
+          "tail_nll": 2.576599597930908,
+          "top1_agree_all": 0.9596221446990967,
+          "top1_agree_fork": 0.6632070541381836,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.0391091803239909,
+          "rel_act_mse": 0.007468318183786856,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 75.0945656299591
+      },
+      "gptq_d01": {
+        "gen": {
+          "accuracy": 0.734375,
+          "correct": 47,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.0,
+          "mean_len": 299.03125,
+          "gen_sec": 86.16024684906006
+        },
+        "tf": {
+          "mean_kl": 0.08497695624828339,
+          "fork_kl": 0.6696591377258301,
+          "fork_kl_p95": 3.2244951725006104,
+          "mean_nll": 0.1357596069574356,
+          "tail_nll": 2.7503843307495117,
+          "top1_agree_all": 0.9603487849235535,
+          "top1_agree_fork": 0.6538661122322083,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.07657291818997553,
+          "rel_act_mse": 0.0019030371454019502,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 174.08289098739624
+      },
+      "gptq_d15": {
+        "gen": {
+          "accuracy": 0.796875,
+          "correct": 51,
+          "total": 64,
+          "closure_rate": 0.953125,
+          "loop_rate": 0.015625,
+          "mean_len": 292.46875,
+          "gen_sec": 81.58025765419006
+        },
+        "tf": {
+          "mean_kl": 0.07143425941467285,
+          "fork_kl": 0.5789297819137573,
+          "fork_kl_p95": 2.6355857849121094,
+          "mean_nll": 0.11968831717967987,
+          "tail_nll": 2.544783592224121,
+          "top1_agree_all": 0.9630475640296936,
+          "top1_agree_fork": 0.6756616234779358,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.04893681497373025,
+          "rel_act_mse": 0.002158689247681351,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 174.15798902511597
+      },
+      "squid_only": {
+        "gen": {
+          "accuracy": 0.609375,
+          "correct": 39,
+          "total": 64,
+          "closure_rate": 0.96875,
+          "loop_rate": 0.015625,
+          "mean_len": 313.96875,
+          "gen_sec": 79.88845348358154
+        },
+        "tf": {
+          "mean_kl": 0.19138754904270172,
+          "fork_kl": 1.142146110534668,
+          "fork_kl_p95": 5.2626166343688965,
+          "mean_nll": 0.2516162693500519,
+          "tail_nll": 3.542020797729492,
+          "top1_agree_all": 0.9263026714324951,
+          "top1_agree_fork": 0.5106382966041565,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.040425777178566644,
+          "rel_act_mse": 0.012393790371164,
+          "max_squid_rel": 0.011622646823525429
+        },
+        "q_sec": 313.6414694786072
+      },
+      "mimo_band": {
+        "gen": {
+          "accuracy": 0.765625,
+          "correct": 49,
+          "total": 64,
+          "closure_rate": 0.984375,
+          "loop_rate": 0.0,
+          "mean_len": 295.671875,
+          "gen_sec": 80.77663373947144
+        },
+        "tf": {
+          "mean_kl": 0.06530692428350449,
+          "fork_kl": 0.5269297957420349,
+          "fork_kl_p95": 2.700266122817993,
+          "mean_nll": 0.11651848256587982,
+          "tail_nll": 2.3938064575195312,
+          "top1_agree_all": 0.9633589386940002,
+          "top1_agree_fork": 0.6751427054405212,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.045895373866213125,
+          "rel_act_mse": 0.0025462563341863602,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 461.6333496570587
+      },
+      "squid_gptq": {
+        "gen": {
+          "accuracy": 0.59375,
+          "correct": 38,
+          "total": 64,
+          "closure_rate": 0.984375,
+          "loop_rate": 0.015625,
+          "mean_len": 295.453125,
+          "gen_sec": 73.47654390335083
+        },
+        "tf": {
+          "mean_kl": 0.12409689277410507,
+          "fork_kl": 0.8488775491714478,
+          "fork_kl_p95": 3.7597525119781494,
+          "mean_nll": 0.17854763567447662,
+          "tail_nll": 2.947172164916992,
+          "top1_agree_all": 0.9470624923706055,
+          "top1_agree_fork": 0.5884795188903809,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.049939533341934246,
+          "rel_act_mse": 0.0028328471747029902,
+          "max_squid_rel": 0.011622646823525429
+        },
+        "q_sec": 429.27556800842285
+      },
+      "squid_mimo": {
+        "gen": {
+          "accuracy": 0.734375,
+          "correct": 47,
+          "total": 64,
+          "closure_rate": 0.984375,
+          "loop_rate": 0.0,
+          "mean_len": 279.15625,
+          "gen_sec": 69.4565041065216
+        },
+        "tf": {
+          "mean_kl": 0.12425915151834488,
+          "fork_kl": 0.8473975658416748,
+          "fork_kl_p95": 3.991544723510742,
+          "mean_nll": 0.18162816762924194,
+          "tail_nll": 3.033742666244507,
+          "top1_agree_all": 0.9464915990829468,
+          "top1_agree_fork": 0.6030098795890808,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.047795169585516266,
+          "rel_act_mse": 0.003179350752870029,
+          "max_squid_rel": 0.011622646823525429
+        },
+        "q_sec": 717.063581943512
+      }
+    },
+    "mxfp4": {
+      "rtn": {
+        "gen": {
+          "accuracy": 0.859375,
+          "correct": 55,
+          "total": 64,
+          "closure_rate": 0.90625,
+          "loop_rate": 0.015625,
+          "mean_len": 306.390625,
+          "gen_sec": 81.33086657524109
+        },
+        "tf": {
+          "mean_kl": 0.03194334730505943,
+          "fork_kl": 0.2695898711681366,
+          "fork_kl_p95": 1.0658729076385498,
+          "mean_nll": 0.07761909067630768,
+          "tail_nll": 1.6903746128082275,
+          "top1_agree_all": 0.9771122932434082,
+          "top1_agree_fork": 0.7846393585205078,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.014152402140129314,
+          "rel_act_mse": 0.004264557952211539,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 48.336021900177
+      },
+      "mse": {
+        "gen": {
+          "accuracy": 0.796875,
+          "correct": 51,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.0,
+          "mean_len": 305.140625,
+          "gen_sec": 84.70414471626282
+        },
+        "tf": {
+          "mean_kl": 0.029536431655287743,
+          "fork_kl": 0.25642648339271545,
+          "fork_kl_p95": 0.9887105226516724,
+          "mean_nll": 0.07736063748598099,
+          "tail_nll": 1.7236762046813965,
+          "top1_agree_all": 0.9787212014198303,
+          "top1_agree_fork": 0.7913855910301208,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.012663238993277334,
+          "rel_act_mse": 0.0038446919958481708,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 55.55777716636658
+      },
+      "diag_fisher": {
+        "gen": {
+          "accuracy": 0.765625,
+          "correct": 49,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.0,
+          "mean_len": 308.71875,
+          "gen_sec": 85.32759594917297
+        },
+        "tf": {
+          "mean_kl": 0.028715187683701515,
+          "fork_kl": 0.2450946718454361,
+          "fork_kl_p95": 0.9906124472618103,
+          "mean_nll": 0.07512545585632324,
+          "tail_nll": 1.628739833831787,
+          "top1_agree_all": 0.977942705154419,
+          "top1_agree_fork": 0.7893097996711731,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.01319503638677388,
+          "rel_act_mse": 0.0036056739475569255,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 78.41260862350464
+      },
+      "gptq_d01": {
+        "gen": {
+          "accuracy": 0.78125,
+          "correct": 50,
+          "total": 64,
+          "closure_rate": 0.96875,
+          "loop_rate": 0.015625,
+          "mean_len": 297.984375,
+          "gen_sec": 78.86979222297668
+        },
+        "tf": {
+          "mean_kl": 0.028277691453695297,
+          "fork_kl": 0.24709920585155487,
+          "fork_kl_p95": 1.2827268838882446,
+          "mean_nll": 0.07590387761592865,
+          "tail_nll": 1.6972169876098633,
+          "top1_agree_all": 0.9800705909729004,
+          "top1_agree_fork": 0.8090295791625977,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.025606747424021702,
+          "rel_act_mse": 0.0006227181168434125,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 222.0795304775238
+      },
+      "gptq_d15": {
+        "gen": {
+          "accuracy": 0.765625,
+          "correct": 49,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.0,
+          "mean_len": 298.03125,
+          "gen_sec": 80.83241558074951
+        },
+        "tf": {
+          "mean_kl": 0.023132799193263054,
+          "fork_kl": 0.20594419538974762,
+          "fork_kl_p95": 0.8437183499336243,
+          "mean_nll": 0.068975068628788,
+          "tail_nll": 1.5661782026290894,
+          "top1_agree_all": 0.9826655387878418,
+          "top1_agree_fork": 0.8292682766914368,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.016671537085933292,
+          "rel_act_mse": 0.0007148421191016051,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 221.46138668060303
+      },
+      "squid_only": {
+        "gen": {
+          "accuracy": 0.8125,
+          "correct": 52,
+          "total": 64,
+          "closure_rate": 0.96875,
+          "loop_rate": 0.015625,
+          "mean_len": 294.25,
+          "gen_sec": 83.64704942703247
+        },
+        "tf": {
+          "mean_kl": 0.028648117557168007,
+          "fork_kl": 0.25071847438812256,
+          "fork_kl_p95": 1.001623272895813,
+          "mean_nll": 0.07615683972835541,
+          "tail_nll": 1.7163454294204712,
+          "top1_agree_all": 0.9799667596817017,
+          "top1_agree_fork": 0.803840160369873,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.01282959704275225,
+          "rel_act_mse": 0.0035847844005640066,
+          "max_squid_rel": 0.0023457149509340525
+        },
+        "q_sec": 296.6849956512451
+      },
+      "mimo_band": {
+        "gen": {
+          "accuracy": 0.765625,
+          "correct": 49,
+          "total": 64,
+          "closure_rate": 0.9375,
+          "loop_rate": 0.03125,
+          "mean_len": 307.625,
+          "gen_sec": 84.44638276100159
+        },
+        "tf": {
+          "mean_kl": 0.0235820934176445,
+          "fork_kl": 0.21189860999584198,
+          "fork_kl_p95": 0.8446953892707825,
+          "mean_nll": 0.0697999894618988,
+          "tail_nll": 1.611429214477539,
+          "top1_agree_all": 0.9816794395446777,
+          "top1_agree_fork": 0.818370521068573,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.01563909958982992,
+          "rel_act_mse": 0.0008472690512286032,
+          "max_squid_rel": 0.0
+        },
+        "q_sec": 542.2445251941681
+      },
+      "squid_gptq": {
+        "gen": {
+          "accuracy": 0.828125,
+          "correct": 53,
+          "total": 64,
+          "closure_rate": 0.953125,
+          "loop_rate": 0.0,
+          "mean_len": 301.03125,
+          "gen_sec": 82.37949323654175
+        },
+        "tf": {
+          "mean_kl": 0.021620914340019226,
+          "fork_kl": 0.19024337828159332,
+          "fork_kl_p95": 0.7432226538658142,
+          "mean_nll": 0.06924275308847427,
+          "tail_nll": 1.5494296550750732,
+          "top1_agree_all": 0.9820427894592285,
+          "top1_agree_fork": 0.8240788578987122,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.016611737180366005,
+          "rel_act_mse": 0.0007278914920646712,
+          "max_squid_rel": 0.0023457149509340525
+        },
+        "q_sec": 465.9004375934601
+      },
+      "squid_mimo": {
+        "gen": {
+          "accuracy": 0.765625,
+          "correct": 49,
+          "total": 64,
+          "closure_rate": 0.953125,
+          "loop_rate": 0.0,
+          "mean_len": 291.03125,
+          "gen_sec": 75.41599297523499
+        },
+        "tf": {
+          "mean_kl": 0.0226945448666811,
+          "fork_kl": 0.20049697160720825,
+          "fork_kl_p95": 0.7736998796463013,
+          "mean_nll": 0.06819792836904526,
+          "tail_nll": 1.5350337028503418,
+          "top1_agree_all": 0.9828212857246399,
+          "top1_agree_fork": 0.8318629860877991,
+          "n_tokens": 19268,
+          "n_fork_tokens": 1927
+        },
+        "q_stats": {
+          "rel_w_mse": 0.015637239168608142,
+          "rel_act_mse": 0.000851746285596751,
+          "max_squid_rel": 0.0023457149509340525
+        },
+        "q_sec": 782.5881237983704
+      }
+    }
+  }
+}

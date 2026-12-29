@@ -1,0 +1,13 @@
+{
+  "coherent_rounding_adversary_int32": [
+    {"K": 512, "seq_fma_err_over_2p31": 0.0207924, "seq_fma_fail": false, "openblas_err_over_2p31": 0.00126112, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 0.0623779},
+    {"K": 1024, "seq_fma_err_over_2p31": 0.0831701, "seq_fma_fail": false, "openblas_err_over_2p31": 0.00113881, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 0.249756},
+    {"K": 2048, "seq_fma_err_over_2p31": 0.33317, "seq_fma_fail": false, "openblas_err_over_2p31": 0.00113833, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 0.999512},
+    {"K": 3072, "seq_fma_err_over_2p31": 0.832681, "seq_fma_fail": false, "openblas_err_over_2p31": 0.000649571, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 2.24927},
+    {"K": 4096, "seq_fma_err_over_2p31": 1.33268, "seq_fma_fail": true, "openblas_err_over_2p31": 0.000649095, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 3.99902},
+    {"K": 5120, "seq_fma_err_over_2p31": 2.33122, "seq_fma_fail": true, "openblas_err_over_2p31": 0.0011369, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 6.24878},
+    {"K": 6144, "seq_fma_err_over_2p31": 3.33121, "seq_fma_fail": true, "openblas_err_over_2p31": 0.00113642, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 8.99854},
+    {"K": 8192, "seq_fma_err_over_2p31": 5.33121, "seq_fma_fail": true, "openblas_err_over_2p31": 0.00113547, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 15.998},
+    {"K": 16384, "seq_fma_err_over_2p31": 21.3244, "seq_fma_fail": true, "openblas_err_over_2p31": 0.000155091, "openblas_fail": false, "openblas_wf_residual_in_2p32": 0, "k_chunk_2048_fail": false, "jr_bound_over_2p31": 63.9961}
+  ]
+}

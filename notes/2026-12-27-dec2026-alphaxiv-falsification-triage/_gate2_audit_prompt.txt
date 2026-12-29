@@ -1,0 +1,29 @@
+You are a hostile but BUDGET-CONSTRAINED reviewer of a <=30-minute probe spec on Colab L4 (24GB, fp32).
+Your goal is the cheapest probe whose POSITIVE result would be interpretable — not a complete study.
+
+Spec:
+1. Task & Oracle: Calibrated low-SNR exogenous latent-factor Merton/LQG portfolio MDP (4D VAR(1) z_t with rho=0.75, noisy obs x_t in R^64 stacked over window W=12, action a_t in [-1,1]^4, T=252 steps/ep; exact Kalman-Bayes oracle Sharpe S* calibrated in [1.6, 2.0]).
+2. Architecture & Parity: Identical 3-layer MLP encoder (~230K params, d_z=16, fp32) + SAC actor/twin-critics across all 3 arms; identical 25k exogenous transition buffer (matching arXiv:2606.10448) and 12.5k total gradient updates (batch=256, 16 vec envs).
+3. Hypothesis & Min Effect: Two-Stage Frozen Predictive World-Model (2S-WM: 2.5k Stage-1 EMA-target JEPA next-latent prediction + SIGReg lambda=0.1 + L2 1e-4, then encoder frozen for 10k Stage-2 SAC) beats Joint-Reg-E2E by Delta_S_norm >= +0.12 (~+0.20 Sharpe, >=65% of arXiv:2606.10448's +0.31 FPQC-SAC gap) via RL-gradient decoupling.
+4. Metric Formula: Out-of-sample annualized Sharpe S = sqrt(252)*mean(r)/(std(r)+1e-8); oracle-normalized S_norm = S/S*; primary effect Delta_S_norm = mean_k(S_norm_2SWM(k) - S_norm_JointRegE2E(k)) paired by seed k.
+5. Positive Control (Low-SNR): Across the same 8 test seeds, 2S-WM must beat Vanilla unregularized E2E SAC (12.5k SAC updates, no aux/SIGReg) by mean(S_2SWM - S_E2E) >= +0.20 Sharpe (reproducing >=65% of arXiv:2606.10448's +0.31 Sharpe gap).
+6. Competence Check (n=50): On a matched high-SNR regime (10x lower obs/reward noise, 2 seeds), Vanilla E2E SAC must achieve S_norm >= 0.80 (>=80% of exact Kalman-Bayes oracle S*) across n=50 held-out episodes.
+7. Reliability Check: Split the 50 held-out eval episodes into disjoint 25/25 halves across all 24 low-SNR runs (3 arms x 8 seeds); require split-half Pearson r(S_Half1, S_Half2) >= 0.70.
+8. Single Strongest Null (Joint-Reg-E2E): Identical encoder/data/12.5k updates trained jointly end-to-end with SAC + matched JEPA predictive loss + SIGReg (0.1) + L2; select best of 3 presets (lambda_aux, lambda_wd) in {(0.1,1e-4),(1.0,1e-4),(1.0,1e-3)} on 2 separate val seeds. (Defer FinRL 6-asset, spectral decay, PPO, random-frozen encoder to Gate 4.)
+9. Sample Size & Resampling: n=8 paired test seeds (resampling unit = seed; 10,000 paired bootstrap resamples for 95% CI on Delta_S_norm); 50 fixed held-out episodes (12,600 return steps) per run.
+10. Frozen Numerical Gates: fp32 throughout; 0 NaN/Inf in weights/losses/returns; analytic vs. MC Kalman oracle |S*_MC - S*|/S* <= 0.05; exact +/-0% encoder param count and +/-0% total gradient update parity across arms.
+11. KC1 (Instrument): Any numerical gate fail, high-SNR S_norm < 0.80, split-half r < 0.70, or Positive Control mean(S_2SWM - S_E2E) < +0.20 => INSTRUMENT-FAIL (halt).
+12. KC2 (Effect / Null): Delta_S_norm < +0.12 OR paired 95% bootstrap CI lower bound <= 0 => KILL (regularization/auxiliary-loss artifact; halt).
+13. KC3 (Budget): Wall-clock exceeds 30 min cap (hard halt at 1.5x = 36 min) => STOP (cost).
+14. Runtime Estimate (Colab L4 24GB fp32, Total = 24 min): (a) Setup + Kalman oracle check + high-SNR competence (2 seeds): 3 min; (b) Joint-Reg-E2E 3-preset calibration (2 val seeds): 3 min; (c) Main 3-arm x 8-seed runs (24 x 40s): 16 min; (d) Held-out eval, split-half r, bootstrap CIs & log: 2 min.
+
+1. Check the instrument: is there a positive control, a competence check, and a reliability check?
+   Is the model competent at the prerequisite at this scale?
+2. Name the SINGLE most likely artifact/shortcut that would produce a false positive, and the cheapest null that tests it.
+3. Label every objection BLOCK-PROBE (it makes a probe positive uninterpretable) or DEFER (Gate 4).
+   Maximum 3 BLOCK-PROBE items. For each, give the fix and its runtime cost.
+   Prefer fixes that NARROW scope over fixes that ADD controls.
+4. Sanity-check the runtime estimates against the hardware (fp64 throughput, VRAM, disk I/O, generation length).
+   If total exceeds 30 min, BLOCK and specify what to cut.
+
+Output cleanly: BLOCK-PROBE list | DEFER list | runtime verdict | final line: `VERDICT: APPROVE` or `VERDICT: BLOCK`.

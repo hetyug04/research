@@ -1,0 +1,28 @@
+# Python / C++ build artifacts
+__pycache__/
+*.py[cod]
+*.exe
+*.dll
+*.so
+*.dylib
+*.o
+*.obj
+*.pdb
+.venv/
+
+# Large binary data, model weights, caches, and third-party datasets/papers
+*.npz
+*.npy
+*.pkz
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.pdf
+cache/
+tinyshakespeare.txt
+
+# OS / Editor
+.DS_Store
+Thumbs.db
