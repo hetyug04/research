@@ -1,0 +1,807 @@
+{
+  "summary": {
+    "k1_ref": {
+      "acc": 0.375,
+      "correct": 12,
+      "n": 32,
+      "avg_nfe": 192.0,
+      "avg_k": 1.0,
+      "rep4": 0.173,
+      "elapsed_s": 223.89
+    },
+    "conf_0.80": {
+      "acc": 0.40625,
+      "correct": 13,
+      "n": 32,
+      "avg_nfe": 101.12,
+      "avg_k": 1.98,
+      "rep4": 0.1729,
+      "elapsed_s": 118.55
+    },
+    "conf_0.60": {
+      "acc": 0.375,
+      "correct": 12,
+      "n": 32,
+      "avg_nfe": 69.88,
+      "avg_k": 2.91,
+      "rep4": 0.1652,
+      "elapsed_s": 81.54
+    },
+    "conf_0.50": {
+      "acc": 0.25,
+      "correct": 8,
+      "n": 32,
+      "avg_nfe": 58.06,
+      "avg_k": 3.46,
+      "rep4": 0.1533,
+      "elapsed_s": 67.6
+    },
+    "conf_0.40": {
+      "acc": 0.3125,
+      "correct": 10,
+      "n": 32,
+      "avg_nfe": 43.47,
+      "avg_k": 4.65,
+      "rep4": 0.1833,
+      "elapsed_s": 51.01
+    },
+    "conf_0.30": {
+      "acc": 0.0625,
+      "correct": 2,
+      "n": 32,
+      "avg_nfe": 34.59,
+      "avg_k": 6.28,
+      "rep4": 0.2545,
+      "elapsed_s": 40.37
+    },
+    "fixed_k4": {
+      "acc": 0.21875,
+      "correct": 7,
+      "n": 32,
+      "avg_nfe": 48.0,
+      "avg_k": 4.0,
+      "rep4": 0.2197,
+      "elapsed_s": 56.06
+    },
+    "fixed_k8": {
+      "acc": 0.0625,
+      "correct": 2,
+      "n": 32,
+      "avg_nfe": 24.0,
+      "avg_k": 8.0,
+      "rep4": 0.3116,
+      "elapsed_s": 28.02
+    },
+    "fixed_k16": {
+      "acc": 0.0,
+      "correct": 0,
+      "n": 32,
+      "avg_nfe": 12.0,
+      "avg_k": 16.0,
+      "rep4": 0.7511,
+      "elapsed_s": 14.02
+    }
+  },
+  "anat_conf45": {
+    "checked": 443,
+    "flips": 49,
+    "by_dist": {
+      "d1": [
+        28,
+        247
+      ],
+      "d2": [
+        13,
+        78
+      ],
+      "d3_4": [
+        5,
+        49
+      ],
+      "d5_8": [
+        3,
+        29
+      ],
+      "d9+": [
+        0,
+        40
+      ]
+    },
+    "by_conf": {
+      "<0.5": [
+        18,
+        79
+      ],
+      "0.5-0.7": [
+        27,
+        192
+      ],
+      "0.7-0.85": [
+        4,
+        89
+      ],
+      ">=0.85": [
+        0,
+        83
+      ]
+    },
+    "shift_slip_count": 8,
+    "dup_adj_count": 8,
+    "next_step_self_disagree_on_flip": [
+      41,
+      49
+    ],
+    "next_step_self_disagree_on_nonflip": [
+      305,
+      394
+    ],
+    "cos_sim_flip_sum": 40.965777695178986,
+    "cos_sim_nonflip_sum": 296.58200530707836,
+    "examples": [
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 7,
+        "min_d": 2,
+        "par": ".",
+        "par_p": 0.581,
+        "seq": "*",
+        "seq_p": 0.52,
+        "next_pred": ".",
+        "next_disagree": false,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.779
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 6,
+        "min_d": 1,
+        "par": "1",
+        "par_p": 0.485,
+        "seq": ":\n\n",
+        "seq_p": 0.981,
+        "next_pred": ".",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.84
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 33,
+        "min_d": 1,
+        "par": " muff",
+        "par_p": 0.531,
+        "seq": "ins",
+        "seq_p": 0.97,
+        "next_pred": "ins",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": true,
+        "max_cos": 0.992
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 27,
+        "min_d": 1,
+        "par": " and",
+        "par_p": 0.46,
+        "seq": " breakfast",
+        "seq_p": 0.942,
+        "next_pred": " breakfast",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": true,
+        "max_cos": 0.946
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 53,
+        "min_d": 2,
+        "par": " +",
+        "par_p": 0.641,
+        "seq": " =",
+        "seq_p": 0.748,
+        "next_pred": " ",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.781
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 55,
+        "min_d": 1,
+        "par": "<|im_end|>",
+        "par_p": 0.468,
+        "seq": "<|endoftext|>",
+        "seq_p": 0.519,
+        "next_pred": "\n",
+        "next_disagree": true,
+        "is_shift": true,
+        "is_dup_adj": false,
+        "max_cos": 0.809
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 26,
+        "min_d": 2,
+        "par": " for",
+        "par_p": 0.558,
+        "seq": " at",
+        "seq_p": 0.979,
+        "next_pred": " the",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.854
+      },
+      {
+        "s": 1,
+        "blk": 0,
+        "pos": 32,
+        "min_d": 3,
+        "par": " fiber",
+        "par_p": 0.583,
+        "seq": ",",
+        "seq_p": 0.379,
+        "next_pred": ".",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.855
+      },
+      {
+        "s": 1,
+        "blk": 0,
+        "pos": 33,
+        "min_d": 3,
+        "par": ".",
+        "par_p": 0.608,
+        "seq": ",",
+        "seq_p": 0.543,
+        "next_pred": " This",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.733
+      },
+      {
+        "s": 1,
+        "blk": 0,
+        "pos": 40,
+        "min_d": 2,
+        "par": "/",
+        "par_p": 0.479,
+        "seq": " the",
+        "seq_p": 0.282,
+        "next_pred": "2",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.772
+      },
+      {
+        "s": 1,
+        "blk": 0,
+        "pos": 46,
+        "min_d": 1,
+        "par": " of",
+        "par_p": 0.614,
+        "seq": " white",
+        "seq_p": 0.601,
+        "next_pred": " white",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.86
+      },
+      {
+        "s": 1,
+        "blk": 1,
+        "pos": 12,
+        "min_d": 3,
+        "par": "####",
+        "par_p": 0.56,
+        "seq": ".\n\n",
+        "seq_p": 0.456,
+        "next_pred": " ",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.558
+      },
+      {
+        "s": 1,
+        "blk": 1,
+        "pos": 13,
+        "min_d": 1,
+        "par": "<|im_end|>",
+        "par_p": 0.527,
+        "seq": "####",
+        "seq_p": 0.959,
+        "next_pred": "<|im_end|>",
+        "next_disagree": false,
+        "is_shift": true,
+        "is_dup_adj": false,
+        "max_cos": 0.889
+      },
+      {
+        "s": 1,
+        "blk": 1,
+        "pos": 14,
+        "min_d": 1,
+        "par": "\n",
+        "par_p": 0.454,
+        "seq": "<|im_end|>",
+        "seq_p": 1.0,
+        "next_pred": "\n",
+        "next_disagree": false,
+        "is_shift": true,
+        "is_dup_adj": true,
+        "max_cos": 0.823
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 26,
+        "min_d": 1,
+        "par": " so",
+        "par_p": 0.538,
+        "seq": " which",
+        "seq_p": 0.547,
+        "next_pred": " the",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.775
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 39,
+        "min_d": 3,
+        "par": "0",
+        "par_p": 0.542,
+        "seq": " (",
+        "seq_p": 0.449,
+        "next_pred": "0",
+        "next_disagree": false,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.985
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 34,
+        "min_d": 1,
+        "par": ",",
+        "par_p": 0.63,
+        "seq": "0",
+        "seq_p": 0.863,
+        "next_pred": "0",
+        "next_disagree": true,
+        "is_shift": true,
+        "is_dup_adj": false,
+        "max_cos": 0.815
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 51,
+        "min_d": 1,
+        "par": "0",
+        "par_p": 0.574,
+        "seq": ",",
+        "seq_p": 0.578,
+        "next_pred": "0",
+        "next_disagree": false,
+        "is_shift": false,
+        "is_dup_adj": true,
+        "max_cos": 0.989
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 55,
+        "min_d": 2,
+        "par": "0",
+        "par_p": 0.558,
+        "seq": " =",
+        "seq_p": 0.583,
+        "next_pred": "0",
+        "next_disagree": false,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.986
+      },
+      {
+        "s": 2,
+        "blk": 0,
+        "pos": 44,
+        "min_d": 7,
+        "par": "5",
+        "par_p": 0.502,
+        "seq": ".",
+        "seq_p": 0.874,
+        "next_pred": "0",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.726
+      }
+    ],
+    "flip_rate": 0.11060948081264109,
+    "mean_cos_flip": 0.8360362794934487,
+    "mean_cos_nonflip": 0.752746206363143
+  },
+  "anat_k8": {
+    "checked": 480,
+    "flips": 91,
+    "by_dist": {
+      "d1": [
+        51,
+        231
+      ],
+      "d2": [
+        17,
+        77
+      ],
+      "d3_4": [
+        10,
+        47
+      ],
+      "d5_8": [
+        9,
+        42
+      ],
+      "d9+": [
+        4,
+        83
+      ]
+    },
+    "by_conf": {
+      "<0.5": [
+        77,
+        216
+      ],
+      "0.5-0.7": [
+        12,
+        136
+      ],
+      "0.7-0.85": [
+        2,
+        71
+      ],
+      ">=0.85": [
+        0,
+        57
+      ]
+    },
+    "shift_slip_count": 6,
+    "dup_adj_count": 17,
+    "next_step_self_disagree_on_flip": [
+      79,
+      91
+    ],
+    "next_step_self_disagree_on_nonflip": [
+      275,
+      389
+    ],
+    "cos_sim_flip_sum": 78.39411601424217,
+    "cos_sim_nonflip_sum": 304.03552094521,
+    "examples": [
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 10,
+        "min_d": 9,
+        "par": " day",
+        "par_p": 0.272,
+        "seq": " Janet",
+        "seq_p": 0.379,
+        "next_pred": ":\n\n",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.819
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 2,
+        "min_d": 1,
+        "par": " let",
+        "par_p": 0.257,
+        "seq": " break",
+        "seq_p": 0.667,
+        "next_pred": "'s",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.81
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 7,
+        "min_d": 3,
+        "par": " eggs",
+        "par_p": 0.257,
+        "seq": ":\n\n",
+        "seq_p": 0.282,
+        "next_pred": " laid",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.958
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 23,
+        "min_d": 13,
+        "par": " muff",
+        "par_p": 0.222,
+        "seq": " eats",
+        "seq_p": 0.21,
+        "next_pred": "ins",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.934
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 21,
+        "min_d": 1,
+        "par": " b",
+        "par_p": 0.583,
+        "seq": " B",
+        "seq_p": 0.982,
+        "next_pred": "akes",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.718
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 26,
+        "min_d": 1,
+        "par": " her",
+        "par_p": 0.417,
+        "seq": " friends",
+        "seq_p": 0.561,
+        "next_pred": " friends",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.851
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 27,
+        "min_d": 1,
+        "par": "4",
+        "par_p": 0.378,
+        "seq": " with",
+        "seq_p": 0.569,
+        "next_pred": " friends",
+        "next_disagree": true,
+        "is_shift": true,
+        "is_dup_adj": false,
+        "max_cos": 0.927
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 29,
+        "min_d": 2,
+        "par": " ",
+        "par_p": 0.201,
+        "seq": "4",
+        "seq_p": 0.945,
+        "next_pred": "4",
+        "next_disagree": true,
+        "is_shift": true,
+        "is_dup_adj": false,
+        "max_cos": 0.944
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 32,
+        "min_d": 13,
+        "par": " each",
+        "par_p": 0.328,
+        "seq": ".\n",
+        "seq_p": 0.335,
+        "next_pred": ".\n",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.85
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 48,
+        "min_d": 1,
+        "par": " Janet",
+        "par_p": 0.26,
+        "seq": ".\n\n",
+        "seq_p": 0.797,
+        "next_pred": " eats",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.949
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 60,
+        "min_d": 1,
+        "par": " ",
+        "par_p": 0.205,
+        "seq": "7",
+        "seq_p": 0.93,
+        "next_pred": "7",
+        "next_disagree": true,
+        "is_shift": true,
+        "is_dup_adj": true,
+        "max_cos": 0.985
+      },
+      {
+        "s": 0,
+        "blk": 0,
+        "pos": 62,
+        "min_d": 2,
+        "par": " eggs",
+        "par_p": 0.151,
+        "seq": " eaten",
+        "seq_p": 0.404,
+        "next_pred": " eaten",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.986
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 55,
+        "min_d": 2,
+        "par": " market",
+        "par_p": 0.283,
+        "seq": "<|im_end|>",
+        "seq_p": 0.422,
+        "next_pred": ".",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.874
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 42,
+        "min_d": 1,
+        "par": " $",
+        "par_p": 0.345,
+        "seq": " $\\",
+        "seq_p": 0.56,
+        "next_pred": " ####",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.939
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 31,
+        "min_d": 1,
+        "par": " $",
+        "par_p": 0.522,
+        "seq": "1",
+        "seq_p": 0.427,
+        "next_pred": "1",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": true,
+        "max_cos": 0.794
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 28,
+        "min_d": 1,
+        "par": "2",
+        "par_p": 0.416,
+        "seq": " egg",
+        "seq_p": 0.332,
+        "next_pred": " =",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.953
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 15,
+        "min_d": 1,
+        "par": " sells",
+        "par_p": 0.325,
+        "seq": " Janet",
+        "seq_p": 0.43,
+        "next_pred": " eggs",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": true,
+        "max_cos": 0.849
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 22,
+        "min_d": 6,
+        "par": " eggs",
+        "par_p": 0.314,
+        "seq": " egg",
+        "seq_p": 0.33,
+        "next_pred": " =",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.904
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 19,
+        "min_d": 2,
+        "par": " per",
+        "par_p": 0.237,
+        "seq": " $",
+        "seq_p": 0.774,
+        "next_pred": " day",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.978
+      },
+      {
+        "s": 0,
+        "blk": 1,
+        "pos": 20,
+        "min_d": 1,
+        "par": " eggs",
+        "par_p": 0.212,
+        "seq": "2",
+        "seq_p": 0.999,
+        "next_pred": " per",
+        "next_disagree": true,
+        "is_shift": false,
+        "is_dup_adj": false,
+        "max_cos": 0.994
+      }
+    ],
+    "flip_rate": 0.18958333333333333,
+    "mean_cos_flip": 0.8614738023543096,
+    "mean_cos_nonflip": 0.7815823160545244
+  }
+}

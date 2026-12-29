@@ -1,0 +1,116 @@
+{
+  "auroc": {
+    "inv_conf": {
+      "all": 0.7747,
+      "mod": 0.7301,
+      "mod_t1": 0.7232
+    },
+    "inv_margin": {
+      "all": 0.7813,
+      "mod": 0.7379,
+      "mod_t1": 0.7294
+    },
+    "entropy": {
+      "all": 0.6812,
+      "mod": 0.6157,
+      "mod_t1": 0.605
+    },
+    "inv_min_dist": {
+      "all": 0.5342,
+      "mod": 0.5358,
+      "mod_t1": 0.5442
+    },
+    "inv_min_eff_dist": {
+      "all": 0.5401,
+      "mod": 0.5391,
+      "mod_t1": 0.5474
+    },
+    "same_gap": {
+      "all": 0.5371,
+      "mod": 0.5245,
+      "mod_t1": 0.5289
+    },
+    "dist_to_fixed": {
+      "all": 0.5335,
+      "mod": 0.5247,
+      "mod_t1": 0.5503
+    },
+    "max_cos": {
+      "all": 0.5933,
+      "mod": 0.5699,
+      "mod_t1": 0.5827
+    },
+    "max_cos_near": {
+      "all": 0.596,
+      "mod": 0.5724,
+      "mod_t1": 0.5843
+    },
+    "clean_cross_max": {
+      "all": 0.5931,
+      "mod": 0.5648,
+      "mod_t1": 0.597
+    },
+    "clean_beam_sum": {
+      "all": 0.5949,
+      "mod": 0.5665,
+      "mod_t1": 0.5997
+    },
+    "clean_vuln_beam": {
+      "all": 0.6657,
+      "mod": 0.5948,
+      "mod_t1": 0.6237
+    },
+    "lecam_ov_near": {
+      "all": 0.6645,
+      "mod": 0.6249,
+      "mod_t1": 0.6624
+    },
+    "lecam_vuln": {
+      "all": 0.7297,
+      "mod": 0.6747,
+      "mod_t1": 0.7
+    },
+    "dobrushin_load": {
+      "all": 0.7427,
+      "mod": 0.6956,
+      "mod_t1": 0.6977
+    },
+    "dobrushin_ratio": {
+      "all": 0.7919,
+      "mod": 0.7534,
+      "mod_t1": 0.7506
+    },
+    "dobrushin_ratio_screened": {
+      "all": 0.783,
+      "mod": 0.7444,
+      "mod_t1": 0.7418
+    },
+    "dobrushin_ratio_dist": {
+      "all": 0.7949,
+      "mod": 0.7572,
+      "mod_t1": 0.7532
+    },
+    "tv_drift": {
+      "all": 0.4396,
+      "mod": 0.4824,
+      "mod_t1": 0.453
+    },
+    "argmax_changed_prev": {
+      "all": 0.5672,
+      "mod": 0.5599,
+      "mod_t1": 0.5492
+    },
+    "delta_H": {
+      "all": 0.6455,
+      "mod": 0.5989,
+      "mod_t1": 0.6384
+    },
+    "h_drift": {
+      "all": 0.4973,
+      "mod": 0.5228,
+      "mod_t1": 0.4983
+    }
+  },
+  "n_events": 825,
+  "n_flips": 97
+}
