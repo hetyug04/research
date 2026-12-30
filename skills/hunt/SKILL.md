@@ -18,7 +18,7 @@ Run up to 5 isolated, zero-shared-context cheap draws (no shared board). Lock ea
 Each draw outputs 2–3 compact cards (≤120 words each): `problem | core identity (before naming a method) | nearest textbook move & delta | 30-second executable kill test (smallest instance, runnable oracle, strongest native baseline, pass threshold)`. Auto-drop any card whose oracle says *"would need to build X."*
 
 ## H2. Falsify by execution (1 fast coding worker)
-One fast code-executing worker implements and runs every runnable kill test on local CPU/GPU against its strongest native baseline. Delete failures, crashes, relabeled textbook moves, and baseline ties. Rank **≤ 3 survivors strictly by measured gap vs baseline** (exactness + wall-clock/metric delta), saving runnable code and raw JSON.
+One fast code-executing worker implements and runs every runnable kill test on local CPU/GPU against its strongest native baseline. Delete failures, crashes, relabeled textbook moves, and baseline ties. Share one stop rule and setup-inclusive cost ledger; report interleaved warm median-of-5 (gap inside spread = tie). Keep **≤ 3 robust survivors** with runnable code and raw JSON.
 
 ## Empty-board rule & handoff
 If **0** candidates beat their native baseline under the exact oracle, log a null result and stop — never fall back to *"the most interesting card."* Hand the human ≤ 3 measured survivors to pick **1** for `/combine`.
