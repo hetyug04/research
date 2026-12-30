@@ -1,0 +1,269 @@
+{
+  "model": "Qwen/Qwen2.5-1.5B-Instruct",
+  "V": 151936,
+  "d": 1536,
+  "tied_embed_lmhead": true,
+  "lm_head_fp16_bytes": 466747392,
+  "n_eval": 640,
+  "n_cal": 128,
+  "fp16_torch_vs_fp32_oracle_mismatches": 1,
+  "hard_subset_criteria": {
+    "q25_margin": 0.5694,
+    "q75_entropy": 2.8616,
+    "count": 231
+  },
+  "eval_overall": {
+    "margin_top1_top2": {
+      "min": 0.004,
+      "p05": 0.0672,
+      "p25": 0.5694,
+      "median": 1.5132,
+      "mean": 2.4907,
+      "p75": 3.2691,
+      "p95": 8.6296,
+      "max": 14.591
+    },
+    "entropy_nats": {
+      "min": 0.0,
+      "p05": 0.0037,
+      "p25": 0.4032,
+      "median": 1.2938,
+      "mean": 1.773,
+      "p75": 2.8616,
+      "p95": 4.8473,
+      "max": 7.3033
+    },
+    "topp90_nucleus_size": {
+      "min": 1.0,
+      "p05": 1.0,
+      "p25": 1.0,
+      "median": 4.0,
+      "mean": 74.2328,
+      "p75": 25.5,
+      "p95": 350.05,
+      "max": 2725.0
+    },
+    "weight_row_norm": {
+      "min": 0.4147,
+      "p05": 0.7804,
+      "p25": 0.9631,
+      "median": 1.0285,
+      "mean": 1.0126,
+      "p75": 1.0924,
+      "p95": 1.1965,
+      "max": 1.559
+    },
+    "topp90_le_40_frac": 0.7797,
+    "topp90_le_128_frac": 0.8625,
+    "topp90_gt_1024_frac": 0.0172
+  },
+  "regimes": {
+    "wikitext_test": {
+      "count": 256,
+      "margin_top1_top2": {
+        "min": 0.004,
+        "p05": 0.0383,
+        "p25": 0.2841,
+        "median": 0.7628,
+        "mean": 1.4056,
+        "p75": 1.7716,
+        "p95": 4.9056,
+        "max": 8.5699
+      },
+      "entropy_nats": {
+        "min": 0.0075,
+        "p05": 0.0963,
+        "p25": 1.5398,
+        "median": 2.9188,
+        "mean": 2.902,
+        "p75": 4.1578,
+        "p95": 5.8201,
+        "max": 7.3033
+      },
+      "topp90_nucleus_size": {
+        "min": 1.0,
+        "p05": 1.0,
+        "p25": 5.0,
+        "median": 33.0,
+        "mean": 168.2539,
+        "p75": 175.0,
+        "p95": 869.75,
+        "max": 2725.0
+      },
+      "h_norm": {
+        "min": 91.0493,
+        "p05": 138.5844,
+        "p25": 168.287,
+        "median": 191.2396,
+        "mean": 185.9899,
+        "p75": 207.6712,
+        "p95": 218.5799,
+        "max": 232.3986
+      }
+    },
+    "gsm8k_test": {
+      "count": 256,
+      "margin_top1_top2": {
+        "min": 0.0101,
+        "p05": 0.2431,
+        "p25": 1.0215,
+        "median": 2.0667,
+        "mean": 2.8625,
+        "p75": 3.8474,
+        "p95": 8.682,
+        "max": 14.591
+      },
+      "entropy_nats": {
+        "min": 0.0,
+        "p05": 0.0033,
+        "p25": 0.2713,
+        "median": 0.8494,
+        "mean": 0.931,
+        "p75": 1.4159,
+        "p95": 2.2633,
+        "max": 4.4131
+      },
+      "topp90_nucleus_size": {
+        "min": 1.0,
+        "p05": 1.0,
+        "p25": 1.0,
+        "median": 2.0,
+        "mean": 4.7969,
+        "p75": 4.0,
+        "p95": 13.25,
+        "max": 127.0
+      },
+      "h_norm": {
+        "min": 123.4124,
+        "p05": 142.3781,
+        "p25": 159.0818,
+        "median": 170.806,
+        "mean": 171.0695,
+        "p75": 181.6408,
+        "p95": 204.1414,
+        "max": 221.3942
+      }
+    },
+    "ar_decode": {
+      "count": 128,
+      "margin_top1_top2": {
+        "min": 0.0049,
+        "p05": 0.1068,
+        "p25": 0.8725,
+        "median": 2.5282,
+        "mean": 3.9174,
+        "p75": 6.0512,
+        "p95": 11.4917,
+        "max": 13.9951
+      },
+      "entropy_nats": {
+        "min": 0.0,
+        "p05": 0.0002,
+        "p25": 0.0255,
+        "median": 0.5122,
+        "mean": 1.1988,
+        "p75": 2.1823,
+        "p95": 4.0554,
+        "max": 5.1842
+      },
+      "topp90_nucleus_size": {
+        "min": 1.0,
+        "p05": 1.0,
+        "p25": 1.0,
+        "median": 2.0,
+        "mean": 25.0625,
+        "p75": 11.0,
+        "p95": 143.6,
+        "max": 515.0
+      },
+      "h_norm": {
+        "min": 89.9154,
+        "p05": 129.294,
+        "p25": 160.3942,
+        "median": 178.7398,
+        "mean": 176.2847,
+        "p75": 194.3529,
+        "p95": 213.4915,
+        "max": 221.2432
+      }
+    }
+  },
+  "e2e_decode_b1": {
+    "n_gen": 64,
+    "prompt_len": 64,
+    "body_ms_per_tok": {
+      "samples": [
+        26.8346,
+        26.5938,
+        26.8674,
+        26.8329,
+        26.9078
+      ],
+      "min": 26.5938,
+      "median": 26.8346,
+      "max": 26.9078,
+      "spread": 0.314
+    },
+    "lmhead_rocblas_ms_per_tok": {
+      "samples": [
+        5.4191,
+        5.3883,
+        5.4081,
+        5.369,
+        5.3915
+      ],
+      "min": 5.369,
+      "median": 5.3915,
+      "max": 5.4191,
+      "spread": 0.0501
+    },
+    "total_synced_ms_per_tok": {
+      "samples": [
+        52.4638,
+        52.2449,
+        52.5235,
+        52.3361,
+        52.4451
+      ],
+      "min": 52.2449,
+      "median": 52.4451,
+      "max": 52.5235,
+      "spread": 0.2786
+    },
+    "total_unsynced_ms_per_tok": {
+      "samples": [
+        49.9332,
+        49.7878,
+        49.8936,
+        49.7704,
+        49.7958
+      ],
+      "min": 49.7704,
+      "median": 49.7958,
+      "max": 49.9332,
+      "spread": 0.1628
+    },
+    "tok_s_baseline_rocblas": 20.08,
+    "lmhead_rocblas_frac_of_synced": 0.1673,
+    "projected_with_fast_fp16_gemv_1p24ms": {
+      "total_ms_per_tok": 28.0746,
+      "tok_s": 35.62,
+      "lmhead_frac": 0.0442
+    },
+    "projected_with_d2_int8_0p61ms": {
+      "total_ms_per_tok": 27.4466,
+      "tok_s": 36.43,
+      "speedup_vs_fast_fp16_e2e": 1.0229,
+      "speedup_vs_rocblas_e2e": 1.8143
+    },
+    "projected_with_ideal_int4_0p35ms": {
+      "total_ms_per_tok": 27.1846,
+      "tok_s": 36.79,
+      "speedup_vs_fast_fp16_e2e": 1.0327,
+      "speedup_vs_rocblas_e2e": 1.8318
+    }
+  },
+  "eval_bin_path": "C:\\Users\\Het\\.gemini\\antigravity\\scratch\\research-vault\\notes\\combine\\2026-12-29-exact-certified-lmhead\\qwen25_eval_640.bin",
+  "cal_bin_path": "C:\\Users\\Het\\.gemini\\antigravity\\scratch\\research-vault\\notes\\combine\\2026-12-29-exact-certified-lmhead\\qwen25_cal_128.bin",
+  "wall_sec": 69.35
+}
