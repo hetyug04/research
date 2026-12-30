@@ -14,7 +14,12 @@ Start from real logs, data, or a **converged** model at the regime your claim co
 Run the strongest cheap in-field fix first under the same evaluator and budget. Verify the evaluator (identity scores zero; constraints hold). Measure what remains: size and *shape*. If small or structureless, stop and report that—it is a result.
 
 ## 3. Borrow for that shape
-Describe the residual in plain words tied to its measured shape (keep private inputs out of queries). Search other fields to fix or bypass it, and your own field for closest prior work. Read primary sources; scouts are optional (give them the residual, not your solution). Prefer lenses (measurement, attribution, inference) over mechanisms, and one primitive over a stack. Match objects and assumptions; find the first non-transferring step and adapt or drop.
+Anchor on one measured surprise (or Step 4 kill) and constraints. Try three cheap passes, isolated if possible:
+- **Invert** roles or turn error into signal.
+- **Destroy** something supposedly necessary.
+- **Transplant** another field's invariant or diagnostic.
+
+Before naming methods, show what survives or what observation separates explanations. Name the nearest textbook move and its delta; reject mere relabeling. Search other fields and closest home-field work; read primary sources (no private inputs). Prefer one lens or primitive; adapt or drop at the first broken assumption.
 
 ## 4. Test where it should break
 Write the result that would kill the idea. Test first where the borrowed method and cheap fix predict differently, in the hardest realistic regime, against both the cheap fix and a matched-complexity control (e.g., scalar/diagonal). Tune only on unreported data; check tails and seed spread; verify headline numbers against saved code and raw outputs.

@@ -1,0 +1,205 @@
+{
+  "gpu": "AMD Radeon RX 6750 XT",
+  "has_native_fp8": true,
+  "T1": [
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2737,
+      "method": "GDN",
+      "top1_recall": 0.2969,
+      "cos": 0.2642,
+      "time_ms": 4.245,
+      "ratio_vs_gdn": 1.0
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2737,
+      "method": "EMA_Center+GDN",
+      "top1_recall": 0.3672,
+      "cos": 0.3222,
+      "time_ms": 4.673,
+      "ratio_vs_gdn": 1.101
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2737,
+      "method": "FD-SON(r=32)",
+      "top1_recall": 1.0,
+      "cos": 0.6442,
+      "time_ms": 105.163,
+      "ratio_vs_gdn": 24.774
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2737,
+      "method": "T1_CG7_CholInner",
+      "top1_recall": 1.0,
+      "cos": 0.699,
+      "time_ms": 55.267,
+      "ratio_vs_gdn": 13.02
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2737,
+      "method": "T1_CG7_PureGEMM",
+      "top1_recall": 1.0,
+      "cos": 0.699,
+      "time_ms": 64.479,
+      "ratio_vs_gdn": 15.19
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": 0.0002,
+      "method": "GDN",
+      "top1_recall": 0.5039,
+      "cos": 0.3313,
+      "time_ms": 4.165,
+      "ratio_vs_gdn": 1.0
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": 0.0002,
+      "method": "EMA_Center+GDN",
+      "top1_recall": 0.4844,
+      "cos": 0.3219,
+      "time_ms": 4.415,
+      "ratio_vs_gdn": 1.06
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": 0.0002,
+      "method": "FD-SON(r=32)",
+      "top1_recall": 0.9727,
+      "cos": 0.56,
+      "time_ms": 106.245,
+      "ratio_vs_gdn": 25.511
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": 0.0002,
+      "method": "T1_CG7_CholInner",
+      "top1_recall": 1.0,
+      "cos": 0.6681,
+      "time_ms": 54.801,
+      "ratio_vs_gdn": 13.158
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": 0.0002,
+      "method": "T1_CG7_PureGEMM",
+      "top1_recall": 1.0,
+      "cos": 0.6682,
+      "time_ms": 65.199,
+      "ratio_vs_gdn": 15.655
+    }
+  ],
+  "T2": [
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2469,
+      "method": "GDN",
+      "top1_recall": 0.1146,
+      "cos": 0.2134,
+      "time_ms": 4.209,
+      "ratio_vs_gdn": 1.0
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2469,
+      "method": "EMA_Center+GDN",
+      "top1_recall": 0.2891,
+      "cos": 0.2396,
+      "time_ms": 5.529,
+      "ratio_vs_gdn": 1.314
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2469,
+      "method": "FD-SON(r=32)",
+      "top1_recall": 0.9688,
+      "cos": 0.5331,
+      "time_ms": 87.923,
+      "ratio_vs_gdn": 20.888
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2469,
+      "method": "T2_EMA_TS3_fp8",
+      "top1_recall": 0.6536,
+      "cos": 0.5265,
+      "time_ms": 7.752,
+      "ratio_vs_gdn": 1.842
+    },
+    {
+      "regime": "nonzero_mean_cone",
+      "mean_cos": 0.2469,
+      "method": "T2_EMA_TS3_fp32",
+      "top1_recall": 0.6562,
+      "cos": 0.5288,
+      "time_ms": 7.22,
+      "ratio_vs_gdn": 1.715
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": -0.001,
+      "method": "GDN",
+      "top1_recall": 0.3203,
+      "cos": 0.2459,
+      "time_ms": 4.128,
+      "ratio_vs_gdn": 1.0
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": -0.001,
+      "method": "EMA_Center+GDN",
+      "top1_recall": 0.3073,
+      "cos": 0.2388,
+      "time_ms": 5.469,
+      "ratio_vs_gdn": 1.325
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": -0.001,
+      "method": "FD-SON(r=32)",
+      "top1_recall": 0.7682,
+      "cos": 0.4339,
+      "time_ms": 87.092,
+      "ratio_vs_gdn": 21.099
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": -0.001,
+      "method": "T2_EMA_TS3_fp8",
+      "top1_recall": 0.7005,
+      "cos": 0.5147,
+      "time_ms": 8.304,
+      "ratio_vs_gdn": 2.012
+    },
+    {
+      "regime": "zero_mean_cone",
+      "mean_cos": -0.001,
+      "method": "T2_EMA_TS3_fp32",
+      "top1_recall": 0.7005,
+      "cos": 0.5167,
+      "time_ms": 7.279,
+      "ratio_vs_gdn": 1.763
+    }
+  ],
+  "multihead_throughput": {
+    "T1_B4H8_ms": {
+      "GDN": 14.74,
+      "FD-SON": 159.75,
+      "T1_CG7_Chol": 100.73,
+      "T1_CG7_PureGEMM": 78.39,
+      "T1_Chol_vs_GDN": 6.832,
+      "T1_Pure_vs_GDN": 5.317
+    },
+    "T2_B4H8_ms": {
+      "GDN": 31.1,
+      "EMA_GDN": 38.91,
+      "FD-SON": 198.98,
+      "T2_TS3_fp8": 112.27,
+      "T2_vs_GDN": 3.61
+    }
+  }
+}

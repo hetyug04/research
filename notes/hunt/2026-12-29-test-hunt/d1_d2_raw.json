@@ -1,0 +1,40 @@
+{
+  "gpu": "AMD Radeon RX 6750 XT",
+  "N": 4096,
+  "D1": [
+    {
+      "case": "uniform_int60",
+      "suspect_count": 208757,
+      "suspect_pct": 1.244288682937622,
+      "d1_ms": 33.930301666259766,
+      "sign_errors": 0,
+      "samples_checked": 64
+    },
+    {
+      "case": "planted_cancel_illcond",
+      "suspect_count": 454464,
+      "suspect_pct": 2.7088165283203125,
+      "d1_ms": 43.81769943237305,
+      "sign_errors": 0,
+      "samples_checked": 160
+    },
+    {
+      "case": "hard_cancel_50pct",
+      "suspect_count": 8493412,
+      "suspect_pct": 50.624680519104004,
+      "d1_ms": 418.96820068359375,
+      "sign_errors": 0,
+      "samples_checked": 64
+    }
+  ],
+  "D2": {
+    "udot4_4slice_total_ms": 18.74410057067871,
+    "udot4_kernel_only_ms": 17.5762996673584,
+    "native_i32_u8_i64_64x64_ms": 90.76380157470703,
+    "native_i32_u8_lohi_64x128_ms": 117.44860076904297,
+    "errors_udot4": 0,
+    "errors_nat64": 0,
+    "errors_nat128": 0,
+    "udot4_available_on_gfx1031": true
+  }
+}

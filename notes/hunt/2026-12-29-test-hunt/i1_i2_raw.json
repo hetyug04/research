@@ -1,0 +1,14 @@
+[
+  {"alpha": 1, "method": "B3_Int8_Asym", "B": 1, "med_ms": 0.8082, "p95_ms": 1.0484, "bytes_mb": 39.7162, "rerank_pct": 1.46191, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 1, "method": "B3_Int8_Asym", "B": 8, "med_ms": 0.181662, "p95_ms": 0.195025, "bytes_mb": 54.716, "rerank_pct": 1.46272, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 1, "method": "I1_Clip4_Excess", "B": 1, "med_ms": 0.428649, "p95_ms": 0.654299, "bytes_mb": 28.1215, "rerank_pct": 4.41947, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 1, "method": "I1_Clip4_Excess", "B": 8, "med_ms": 0.196044, "p95_ms": 0.232975, "bytes_mb": 74.8779, "rerank_pct": 4.54231, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 1, "method": "I2_BitSplit_4p1", "B": 1, "med_ms": 1.0154, "p95_ms": 1.8526, "bytes_mb": 24.0863, "rerank_pct": 3.09403, "bit5_pct": 6.33031, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 1, "method": "I2_BitSplit_4p1", "B": 8, "med_ms": 0.658, "p95_ms": 0.827025, "bytes_mb": 58.0057, "rerank_pct": 3.18841, "bit5_pct": 3.76094, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "B3_Int8_Asym", "B": 1, "med_ms": 1.2469, "p95_ms": 1.5159, "bytes_mb": 45.2565, "rerank_pct": 5.24409, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "B3_Int8_Asym", "B": 8, "med_ms": 0.348806, "p95_ms": 0.398063, "bytes_mb": 99.3256, "rerank_pct": 5.26941, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "I1_Clip4_Excess", "B": 1, "med_ms": 3.98515, "p95_ms": 4.6109, "bytes_mb": 116.185, "rerank_pct": 64.5353, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "I1_Clip4_Excess", "B": 8, "med_ms": 0.759975, "p95_ms": 0.8808, "bytes_mb": 767.55, "rerank_pct": 63.65, "bit5_pct": 0, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "I2_BitSplit_4p1", "B": 1, "med_ms": 8.8081, "p95_ms": 9.0076, "bytes_mb": 75.1584, "rerank_pct": 35.4818, "bit5_pct": 85.6071, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true},
+  {"alpha": 0, "method": "I2_BitSplit_4p1", "B": 8, "med_ms": 3.14241, "p95_ms": 3.20481, "bytes_mb": 432.946, "rerank_pct": 34.9102, "bit5_pct": 12.4998, "recall_pct": 100, "mismatches": 0, "max_err": 0, "valid": true}
+]
