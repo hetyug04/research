@@ -1,0 +1,236 @@
+{
+  "hunt_dir": "C:\\Users\\Het\\.gemini\\antigravity\\scratch\\research-vault\\notes\\hunt\\2026-12-29-wide-hunt",
+  "date": "2026-12-29",
+  "hardware": {
+    "cpu": "Intel Core i7-12700K (12C/20T, AVX2, FMA, BMI2, F16C)",
+    "gpu": "AMD Radeon RX 6750 XT (gfx1031, 12GB VRAM, ROCm/HIPRTC)",
+    "compiler": "g++ (MSYS2 mingw64) 14.2.0 -O3 -march=native -fopenmp",
+    "python": "3.13 (numpy 2.2.3, scipy 1.16.3)"
+  },
+  "execution_mode": "strictly_serial",
+  "top_3_survivors": ["P2", "I3", "P1"],
+  "runner_ups_near_threshold": ["P3", "W1", "W2"],
+  "cards": {
+    "I1": {
+      "name": "Zero-LUT PEXT/PDEP Multi-Varint LEB128 Decoder",
+      "status": "KILLED",
+      "reason": "Mixed regime: 2.347x vs unrolled LEB128 on mixed 1..8B Zipf u64, but loses 0.593x to unrolled on 1-byte vault_offsets_1M and ties MaskedVByte32 (1.044x input GB/s) on zipf_u32.",
+      "exact_errors": 0,
+      "metrics": {
+        "vault_offsets_1M": { "b_per_val": 8.000, "unrolled_gbs_in": 3.068, "pext_pdep_gbs_in": 1.819, "mvb32_gbs_in": 0.827, "vs_unrolled": 0.593, "vs_mvb32_in": 2.200 },
+        "zipf_mixed_1_8B": { "b_per_val": 17.758, "unrolled_gbs_in": 0.362, "pext_pdep_gbs_in": 0.850, "vs_unrolled": 2.347 },
+        "zipf_u32_1_5B": { "b_per_val": 16.909, "unrolled_gbs_in": 0.365, "pext_pdep_gbs_in": 0.881, "mvb32_gbs_in": 0.844, "vs_unrolled": 2.416, "vs_mvb32_in": 1.044 }
+      },
+      "artifact": "bench_invert.cpp"
+    },
+    "I2": {
+      "name": "Sentinel-Escape AVX2-BP128",
+      "status": "KILLED",
+      "reason": "Per-vector branch mispredicts on sentinel mask crush throughput: 0.274x-0.403x speed vs FastPFOR.",
+      "exact_errors": 0,
+      "metrics": {
+        "vault_offsets_1M": { "bp128_bpi": 5.439, "bp128_gbs": 39.251, "svb_bpi": 10.000, "svb_gbs": 15.961, "fastpfor_bpi": 4.290, "fastpfor_gbs": 27.776, "sentinel_bpi": 3.933, "sentinel_gbs": 7.611, "vs_fp_spd": 0.274, "vs_fp_bits_pct": -8.310 },
+        "data_npz_xor_deltas": { "bp128_bpi": 22.164, "bp128_gbs": 31.568, "svb_bpi": 10.891, "svb_gbs": 25.838, "fastpfor_bpi": 1.663, "fastpfor_gbs": 37.734, "sentinel_bpi": 2.835, "sentinel_gbs": 15.214, "vs_fp_spd": 0.403, "vs_fp_bits_pct": 70.480 },
+        "skew_2pct_outliers": { "bp128_bpi": 22.485, "bp128_gbs": 32.839, "svb_bpi": 10.320, "svb_gbs": 25.871, "fastpfor_bpi": 6.973, "fastpfor_gbs": 28.754, "sentinel_bpi": 7.196, "sentinel_gbs": 9.680, "vs_fp_spd": 0.337, "vs_fp_bits_pct": 3.195 }
+      },
+      "artifact": "bench_invert.cpp"
+    },
+    "I3": {
+      "name": "Rare-Bit-Fault PEXT/PDEP Float32 Packing",
+      "status": "SURVIVOR",
+      "rank": 2,
+      "exact_errors": 0,
+      "metrics": {
+        "data_npz_train_2M_L3": {
+          "chimp128_bpf": 10.119, "chimp128_gbs": 2.550,
+          "bss_lz4_256k_bpf": 3.237, "bss_lz4_256k_gbs": 4.041,
+          "rbf_pext4_bpf": 3.084, "rbf_pext4_gbs": 21.587,
+          "memcpy_gbs": 21.948,
+          "vs_chimp_spd": 8.499, "vs_bss_lz4_256k_spd": 5.342, "vs_bss_lz4_256k_bits_pct": -4.727
+        },
+        "fp16_tele_2M_L3": {
+          "chimp128_bpf": 32.302, "chimp128_gbs": 0.865,
+          "bss_lz4_bpf": 20.195, "bss_lz4_gbs": 2.175,
+          "rbf_pext4_bpf": 20.259, "rbf_pext4_gbs": 9.516,
+          "vs_chimp_spd": 11.001, "vs_bss_lz4_spd": 4.374
+        },
+        "fp16_tele_16M_cold_DRAM": {
+          "memcpy_gbs": 17.945,
+          "bss_lz4_256k_bpf": 20.398, "bss_lz4_256k_gbs": 3.257,
+          "rbf_pext4_bpf": 20.261, "rbf_pext4_gbs": 7.303,
+          "rbf_pext2_bpf": 21.171, "rbf_pext2_gbs": 7.875,
+          "vs_bss_lz4_256k_spd": 2.242, "vs_bss_lz4_256k_bits_pct": -0.672
+        },
+        "bf16_tele_2M_1pct": {
+          "bss_lz4_256k_bpf": 14.857, "bss_lz4_256k_gbs": 4.541,
+          "rbf_pext4_bpf": 16.034, "rbf_pext4_gbs": 7.918,
+          "vs_bss_lz4_256k_spd": 1.744, "vs_bss_lz4_256k_bits_pct": 7.922
+        },
+        "full_entropy_N01_2M": {
+          "bss_lz4_256k_bpf": 29.881, "bss_lz4_256k_gbs": 6.752,
+          "rbf_pext4_bpf": 31.716, "rbf_pext4_gbs": 10.616,
+          "vs_bss_lz4_256k_spd": 1.572, "vs_bss_lz4_256k_bits_pct": 6.141
+        }
+      },
+      "artifacts": ["bench_invert.cpp", "verify_i3.cpp"]
+    },
+    "G1": {
+      "name": "Watch-Free 3-SAT BCP",
+      "status": "KILLED",
+      "reason": "Scans all nblk 256-bit clause blocks per propagation: 0.363x vs tuned 2WL (inline binary + blockers) on grid 3-coloring (errs=0) and 0.872x on random 3-SAT (errs=100 prop-order divergence).",
+      "metrics": {
+        "random_3sat_100": { "wl2_ms": 39.921, "wf_ms": 45.782, "speedup": 0.872, "props_2wl": 999544, "props_wf": 1009038, "errs": 100 },
+        "grid_3col_20": { "wl2_ms": 0.645, "wf_ms": 1.777, "speedup": 0.363, "props_2wl": 11760, "props_wf": 11760, "errs": 0 }
+      },
+      "artifact": "bench_destroy.cpp"
+    },
+    "G2": {
+      "name": "Queue-Free Exact Weighted APSP (w in [1,16], 20T)",
+      "status": "KILLED",
+      "reason": "Regime split: 4.23x faster than Dial (13.9x vs 4-ary Dijkstra) on low-diameter BA (D=36..38), but fails high-diameter grids (0.755x on 64x64, 0.657x on 100x100 vs Dial) due to scanning V per distance step.",
+      "exact_errors": 0,
+      "metrics": {
+        "grid_64x64": { "V": 4096, "dij4_ms": 86.125, "dial_ms": 24.040, "ring64_ms": 31.846, "vs_best": 0.755, "diameter": 539, "wiener": 3503048530 },
+        "grid_100x100": { "V": 10000, "dij4_ms": 395.805, "dial_ms": 136.774, "ring64_ms": 208.266, "vs_best": 0.657, "diameter": 874, "wiener": 32837933356 },
+        "BA_4096_m5": { "V": 4096, "dij4_ms": 131.750, "dial_ms": 40.160, "ring64_ms": 9.503, "vs_best": 4.226, "diameter": 36, "wiener": 235250292 },
+        "BA_8192_m5": { "V": 8192, "dij4_ms": 543.527, "dial_ms": 163.708, "ring64_ms": 38.685, "vs_best": 4.232, "diameter": 38, "wiener": 975652248 }
+      },
+      "artifact": "bench_destroy.cpp"
+    },
+    "G3": {
+      "name": "Stack-Free Exact K4 Counting (20T)",
+      "status": "KILLED",
+      "reason": "Slower than tuned kClist on 3/4 graphs (0.600x-0.891x) and 1.494x (<1.5x) on king_256x256; bit-matrix allocation/memset overhead hurts on sparse BA hubs.",
+      "exact_errors": 0,
+      "metrics": {
+        "king_128x128": { "kclist_ms": 0.199, "bitmat_ms": 0.223, "speedup": 0.891, "K4": 16129 },
+        "king_256x256": { "kclist_ms": 0.515, "bitmat_ms": 0.345, "speedup": 1.494, "K4": 65025 },
+        "BA_20k_m8": { "kclist_ms": 0.518, "bitmat_ms": 0.703, "speedup": 0.738, "K4": 1445 },
+        "BA_100k_m8": { "kclist_ms": 4.982, "bitmat_ms": 8.300, "speedup": 0.600, "K4": 1419 }
+      },
+      "artifact": "bench_destroy.cpp"
+    },
+    "P1": {
+      "name": "Helmholtz PDE x Scattering Cayley Transform",
+      "status": "SURVIVOR",
+      "rank": 3,
+      "metrics": {
+        "oracle_spsolve_lu_ms": 325.37,
+        "oracle_spsolve_relres": 7.24e-14,
+        "bicgstab_jacobi": { "ms": 1318.84, "iters": 1000, "relres": 2.25e-02 },
+        "sl_gmres30_best_beta_n02_5.0": { "ms": 3959.3, "iters": 1060, "relres": 9.05e-10 },
+        "sl_gmres30_same_eps_0.70": { "ms": 4235.3, "iters": 1122, "relres": 5.65e-10 },
+        "cbs_fixed_point_plus": { "ms": 755.5, "iters": 600, "relres": 2.70e101, "bound_ratio": 1.3589 },
+        "cbs_gmres30_left": { "ms": 6831.3, "iters": 1800, "relres": 1.25 },
+        "cayley_gmres30_best_eps_0.70": { "ms": 1619.2, "iters": 465, "relres": 3.48e-09 },
+        "speedup_vs_best_iterative_sl": 2.445,
+        "speedup_vs_same_eps_sl": 2.616
+      },
+      "note": "2D 128x128 sparse LU (325ms) beats all matrix-free iterative solvers; Cayley dominates iterative baselines (where 3D LU is infeasible).",
+      "artifacts": ["bench_transplant_py.py", "verify_p1_p2.py", "p1_p2_verify.json"]
+    },
+    "P2": {
+      "name": "Click Restoration x Coding-Theory Syndrome Lift",
+      "status": "SURVIVOR",
+      "rank": 1,
+      "metrics": {
+        "noiseless": {
+          "SyndromeLift": { "ms": 0.372, "rel_err": 2.00e-14, "gain_db": 253.92 },
+          "FFT_OMP": { "ms": 31.284, "rel_err": 3.94e-14, "gain_db": 248.02 },
+          "L1_ADMM": { "ms": 5.929, "rel_err": 3.68e-03, "gain_db": 28.62 },
+          "MAD_median": { "ms": 374.375, "rel_err": 7.89e-14, "gain_db": 241.99 },
+          "speedup_vs_omp": 84.10, "speedup_vs_admm": 15.94
+        },
+        "noise_m80dB": {
+          "SyndromeLift": { "ms": 1.889, "hits": "16/16", "rel_err": 1.13e-04, "gain_db": 58.90 },
+          "FFT_OMP": { "ms": 28.816, "rel_err": 1.00e-04, "gain_db": 59.89 },
+          "L1_ADMM": { "ms": 5.744, "rel_err": 1.47e-03, "gain_db": 36.56 },
+          "MAD_median": { "ms": 376.214, "rel_err": 1.27e-04, "gain_db": 57.84 },
+          "speedup_vs_omp": 15.26, "speedup_vs_admm": 3.04
+        }
+      },
+      "artifacts": ["bench_transplant_py.py", "verify_p1_p2.py"]
+    },
+    "P3": {
+      "name": "3D Winding Number x Covering Group U~(1)",
+      "status": "RUNNER_UP",
+      "reason": "Exact (max |dw|=4.4e-14, 32x tighter than AVX2 minimax-atan2 1.43e-12), but razor-edge vs 1.8x threshold: 1.75x 1T / 1.79x MT closed, 1.61x 1T / 2.10x MT open.",
+      "metrics": {
+        "closed_131k_Q512": { "scalar_1t_ms": 3139.565, "avx2_mm_1t_ms": 261.112, "cov_1t_ms": 149.044, "err_mm": 1.43e-12, "err_cov": 4.43e-14, "vs_mm_1t": 1.752, "scalar_mt_ms": 243.565, "avx2_mm_mt_ms": 36.825, "cov_mt_ms": 20.611, "vs_mm_mt": 1.787 },
+        "open_109k_Q512": { "scalar_1t_ms": 2621.425, "avx2_mm_1t_ms": 227.562, "cov_1t_ms": 141.689, "err_mm": 1.43e-12, "err_cov": 3.42e-14, "vs_mm_1t": 1.606, "scalar_mt_ms": 219.559, "avx2_mm_mt_ms": 37.974, "cov_mt_ms": 18.077, "vs_mm_mt": 2.101 }
+      },
+      "artifact": "bench_winding.cpp"
+    },
+    "S1": {
+      "name": "Collision-Gated CUSUM Heavy-Hitters (8KB, 5M ops)",
+      "status": "KILLED",
+      "reason": "Loses -13% to HeavyKeeper on Zipf+50%Scan (0.734 vs 0.844); RepeatingK_Burst relative gain (0.156 vs 0.094 SS) sits on poor absolute F1.",
+      "metrics": {
+        "Zipf_1.1": { "SS": 0.9688, "HK": 0.9688, "CMCU": 0.6406, "MissOnly": 0.9688, "CUSUM": 0.9688 },
+        "HeadPermShift": { "SS": 0.5312, "HK": 0.5000, "CMCU": 0.3438, "MissOnly": 0.5312, "CUSUM": 0.5469 },
+        "Zipf_50pctScan": { "SS": 0.7500, "HK": 0.8438, "CMCU": 0.4062, "MissOnly": 0.7031, "CUSUM": 0.7344 },
+        "RepeatingK_Burst": { "SS": 0.0938, "HK": 0.0469, "CMCU": 0.0469, "MissOnly": 0.0938, "CUSUM": 0.1562 }
+      },
+      "artifact": "bench_adversarial.cpp"
+    },
+    "S2": {
+      "name": "Cosh-Discrepancy KLL Compaction (4KB, 5M items)",
+      "status": "KILLED",
+      "reason": "Higher max rank error than KLL-Random on all 4 regimes (0.718x-0.981x) and only 0.996x-1.083x vs KLL-Alternating.",
+      "metrics": {
+        "Zipf_1.1": { "rand_err": 0.1327, "alt_err": 0.1473, "cosh_err": 0.1360, "vs_rand": 0.975, "vs_alt": 1.083, "time_ratio": 1.142 },
+        "Normal_Shift": { "rand_err": 0.0116, "alt_err": 0.0155, "cosh_err": 0.0144, "vs_rand": 0.804, "vs_alt": 1.077, "time_ratio": 1.120 },
+        "Zipf_50pctAscScan": { "rand_err": 0.0674, "alt_err": 0.0684, "cosh_err": 0.0687, "vs_rand": 0.981, "vs_alt": 0.996, "time_ratio": 1.153 },
+        "OddClusterBurst": { "rand_err": 0.0091, "alt_err": 0.0131, "cosh_err": 0.0127, "vs_rand": 0.718, "vs_alt": 1.034, "time_ratio": 1.134 }
+      },
+      "artifact": "bench_adversarial.cpp"
+    },
+    "S3": {
+      "name": "Displacement-Risk Bellman Packet Scheduler (Dmax=64)",
+      "status": "KILLED",
+      "reason": "Loses to best fixed baseline on all 4 regimes (-1.23%, -2.19%, -0.003%, -2.56%).",
+      "metrics": {
+        "ZipfVal_rho1.3": { "EDF_M": 3653.373, "Greedy_M": 3774.038, "EoB_M": 3727.657, "EW_M": 3747.670, "Bellman_M": 3727.466, "vs_best_pct": -1.234 },
+        "SlackValueShift": { "EDF_M": 776.977, "Greedy_M": 846.576, "EoB_M": 829.648, "EW_M": 850.022, "Bellman_M": 831.406, "vs_best_pct": -2.190 },
+        "TightLowValFlood": { "EDF_M": 161.981, "Greedy_M": 161.986, "EoB_M": 161.981, "EW_M": 161.986, "Bellman_M": 161.981, "vs_best_pct": -0.003 },
+        "GreedyKiller": { "EDF_M": 190.000, "Greedy_M": 195.000, "EoB_M": 190.000, "EW_M": 190.000, "Bellman_M": 190.000, "vs_best_pct": -2.564 }
+      },
+      "artifact": "bench_adversarial.cpp"
+    },
+    "W1": {
+      "name": "Byte-Rotated v_dot4 M31 GEMM (RX 6750 XT gfx1031)",
+      "status": "RUNNER_UP",
+      "reason": "Exact (diff_4M=0 across all 4,194,304 outputs including M31-1/0/1 edges), real ISA win (1.433x vs strongest native mul_lohi_chunk4), barely below 1.5x pass bar.",
+      "exact_errors": 0,
+      "metrics": {
+        "pack_w_ms": 0.0023,
+        "udot4_64x64_ms": 0.3678,
+        "udot4_128x64_ms": 0.2615,
+        "mul_lohi_128x64_ms": 0.5401,
+        "mul_lohi_chunk4_ms": 0.3746,
+        "mul24_128x64_ms": 1.4474,
+        "speedup_vs_best_base": 1.433
+      },
+      "artifacts": ["bench_wildcard_hip.py", "wildcard_hip_raw.json"]
+    },
+    "W2": {
+      "name": "Exact LZ4 Multi-Pattern Search (64 MB, K=64)",
+      "status": "RUNNER_UP",
+      "reason": "Exact (err=0). Sparse 15.28x grep: 6.39x vs decode+AC, 1.975x vs decode+2B-LUT (barely under 2.0x). Dense 37.38x (5.03M hits): drops to 1.345x vs decode+AC.",
+      "exact_errors": 0,
+      "metrics": {
+        "sparse_15.28x_500hits": { "lz4_dec_ms": 6.624, "ac_ms": 168.279, "lut2b_ms": 51.983, "skip_ms": 26.317, "vs_ac": 6.394, "vs_lut2b": 1.975 },
+        "dense_37.38x_5.03Mhits": { "ac_ms": 204.512, "skip_ms": 152.047, "vs_ac": 1.345 }
+      },
+      "artifacts": ["bench_wildcard_cpu.cpp", "verify_w2.cpp"]
+    },
+    "W3": {
+      "name": "Quantile 32Y xor 32Z 3D AABB Bitmask (N=100k)",
+      "status": "KILLED",
+      "reason": "Exact (err=0, 297,138 overlaps), but 0.304x vs AVX2_SAP (92.27ms vs 28.00ms); beats BVH (108.17ms) and Uniform Grid (128.69ms).",
+      "exact_errors": 0,
+      "metrics": { "overlaps": 297138, "avx2_sap_ms": 28.004, "uniform_grid_ms": 128.689, "bvh_median_ms": 108.165, "quantile_64b_ms": 92.266, "vs_sap": 0.304 },
+      "artifact": "bench_wildcard_cpu.cpp"
+    }
+  }
+}

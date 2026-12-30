@@ -1,0 +1,26 @@
+{
+  "gpu": "AMD Radeon RX 6750 XT",
+  "B": 16384,
+  "K": 64,
+  "M": 256,
+  "pack_w_ms": 0.002300000051036477,
+  "udot4_64x64_ms": 0.3677999973297119,
+  "udot4_128x64_ms": 0.2615000009536743,
+  "mul_lohi_128x64_ms": 0.5400999784469604,
+  "mul_lohi_chunk4_ms": 0.37459999322891235,
+  "mul24_128x64_ms": 1.4474010467529297,
+  "speedup_vs_best_base": 1.432504748997206,
+  "sample_errors": {
+    "udot4_64x64": 0,
+    "udot4_128x64": 0,
+    "mul_lohi_128x64": 0,
+    "mul_lohi_chunk4": 0,
+    "mul24_128x64": 0
+  },
+  "full_4M_diffs_vs_lohi": {
+    "udot4_64x64_vs_lohi": 0,
+    "udot4_128x64_vs_lohi": 0,
+    "mul_lohi_chunk4_vs_lohi": 0,
+    "mul24_128x64_vs_lohi": 0
+  }
+}
